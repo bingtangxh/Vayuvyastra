@@ -30,15 +30,9 @@
             });
         });
         Object.keys(history).forEach(function (id) { history[id].sort(function (a, b) { return start(b) - start(a) || end(b) - end(a); }); });
-        function exactName(c, query) { return c.cn.toLowerCase() === query || c.en.toLowerCase() === query; }
-        function characterId(value) {
-            value = value === undefined || value === null ? "" : String(value).trim();
-            return /^\d+$/.test(value) ? byId[Number(value)] || null : null;
-        }
-        function canFindCharacters(query, element, enLength, id) {
+        function canFindCharacters(query, element, enLength) {
             query = query.trim().toLowerCase();
-            return !!(element || (Number(enLength) > 0 && Math.floor(Number(enLength)) === Number(enLength)) || characterId(id) ||
-                (query && chars.some(function (c) { return exactName(c, query); })));
+            return !!(element || (Number(enLength) > 0 && Math.floor(Number(enLength)) === Number(enLength)) || query);
         }
         return {
             chars: chars, byId: byId, history: history, jokes: data.jokes,
@@ -50,19 +44,16 @@
                 }).sort(function (a, b) { return start(b) - start(a) || b.half - a.half; });
             },
             canFindCharacters: canFindCharacters,
-            findCharacters: function (query, element, cnLength, enLength, id) {
+            findCharacters: function (query, element, cnLength, enLength) {
                 query = query.trim().toLowerCase();
-                if (!canFindCharacters(query, element, enLength, id)) { return []; }
-                var selected = characterId(id), hasId = id !== undefined && id !== null && String(id).trim() !== "";
-                var exactOnly = !element && !enLength && !selected;
+                if (!canFindCharacters(query, element, enLength)) { return []; }
                 return chars.filter(function (c) {
-                    return (!hasId || (selected && c.id === selected.id)) &&
-                        (!query || (exactOnly ? exactName(c, query) : (c.cn + "\n" + c.en).toLowerCase().indexOf(query) >= 0)) &&
+                    return (!query || (c.cn + "\n" + c.en).toLowerCase().indexOf(query) >= 0) &&
                         (!element || c.vision === element) && (!cnLength || c.cn.length === Number(cnLength)) && (!enLength || c.en.length === Number(enLength));
                 });
             },
             rank: function (star, ascending, now) {
-                return chars.filter(function (c) { return c.attrib === Number(star); }).map(function (c) {
+                return chars.filter(function (c) { return star === "perm" ? (c.attrib & 3) === 3 : c.attrib === Number(star); }).map(function (c) {
                     // Announced future pools must not replace a character's actual last UP.
                     var begun = history[c.id].filter(function (p) { return start(p) <= now; });
                     var last = begun.length ? begun[0] : null;

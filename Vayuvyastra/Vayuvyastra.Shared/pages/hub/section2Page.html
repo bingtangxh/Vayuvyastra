@@ -9,13 +9,20 @@
     <div class="gipool-panel section2page">
 <p class="panel-description">查看角色距离上一次 UP 结束的天数，按设备本地时间估算。已公布但尚未开始的卡池不计入最近 UP。</p>
 <div class="query-controls">
-    <label for="rank-star">角色星级<select id="rank-star" disabled><option>限定五星</option><option>四星</option></select></label>
-    <label for="rank-sort">排序<select id="rank-sort" disabled><option>等待时间从长到短</option><option>等待时间从短到长</option></select></label>
+    <fieldset class="query-radio-group"><legend>角色星级</legend>
+        <label class="radio-option"><input type="radio" name="rank-star" value="5" checked disabled />限定五星</label>
+        <label class="radio-option"><input type="radio" name="rank-star" value="4" disabled />四星</label>
+        <label class="radio-option"><input type="radio" name="rank-star" value="perm" disabled />常驻五星</label>
+    </fieldset>
+    <fieldset class="query-radio-group"><legend>排序</legend>
+        <label class="radio-option"><input type="radio" name="rank-sort" value="desc" checked disabled />等待时间从长到短</label>
+        <label class="radio-option"><input type="radio" name="rank-sort" value="asc" disabled />等待时间从短到长</label>
+    </fieldset>
 </div>
 <div id="rank-list" class="result-region" aria-live="polite">
     <div class="empty-state"><h3>暂无复刻记录</h3><p>载入数据后，这里将显示角色、上次 UP 版本与等待天数。</p></div>
 </div>
-<p class="panel-note">常驻五星单独说明；旅行者与联动赠送角色不参与限定 UP 排行。</p>
+<p class="panel-note">常驻五星可在角色星级中选择；其最近 UP 日期仅供历史参考。</p>
     </div>
 </body>
 </html>

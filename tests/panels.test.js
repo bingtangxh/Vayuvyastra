@@ -5,6 +5,8 @@ const path = require("node:path");
 const vm = require("node:vm");
 const documentFor = require("./helpers/dom");
 const shared = path.join(__dirname, "../Vayuvyastra/Vayuvyastra.Shared");
+const gipoolCss = fs.readFileSync(path.join(shared, "css/gipool.css"), "utf8");
+assert.match(gipoolCss, /\.gipool-panel \.query-controls label\.character-filter\[hidden\]\s*\{\s*display:\s*none\s*;/);
 const fixedNow = new Date(2026, 11, 27, 12).getTime();
 const context = { Date: class extends Date { static now() { return fixedNow; } } };
 const timers = new Map(); let timerId = 0;
@@ -35,18 +37,13 @@ assert.equal(model.findCharacters("", "", "", "").length, 0);
 assert.equal(model.findCharacters("温迪", "", "2", "5")[0].id, 21);
 assert.equal(model.findCharacters(" VENTI ", "", "", "")[0].id, 21);
 assert.equal(model.findCharacters("温迪", "", "", "")[0].id, 21);
-assert.equal(model.findCharacters("温", "", "", "").length, 0);
-assert.equal(model.findCharacters("vent", "", "", "").length, 0);
+assert(model.findCharacters("温", "", "", "").some(c => c.cn.includes("温")));
+assert(model.findCharacters("vent", "", "", "").some(c => c.en.toLowerCase().includes("vent")));
 assert.equal(model.findCharacters("", "", "2", "").length, 0);
-assert.equal(model.findCharacters("", "", "", "", "0")[0].id, 0);
-assert.equal(model.findCharacters("", "", "", "", "99999").length, 0);
-assert.equal(model.findCharacters("", "", "", "", "-3").length, 0);
-assert.equal(model.findCharacters("", "", "", "", "21.5").length, 0);
 assert.equal(model.findCharacters("温迪", "", "3", "").length, 0);
 const enFive = model.findCharacters("", "", "", "5");
 assert(enFive.length > 0 && enFive.every(c => c.en.length === 5));
 assert(model.findCharacters("", "", "2", "5").every(c => c.cn.length === 2 && c.en.length === 5));
-assert.equal(model.findCharacters("", "PYRO", "", "", "21").length, 0);
 assert.equal(model.findCharacters("温迪", "PYRO", "", "").length, 0);
 assert(model.findCharacters("", "ANEMO", "2", "").every(c => c.cn.length === 2 && c.vision === "ANEMO"));
 assert.equal(model.pools("7", "", false, fixedNow).length, data.pools.filter(p => p.major === 7).length);
@@ -61,6 +58,9 @@ const days = rank.filter(r => r.days !== null).map(r => r.days);
 assert(days.every((value, i) => !i || value <= days[i - 1]));
 const reverse = model.rank("4", true, fixedNow).filter(r => r.days !== null);
 assert(reverse.every((r, i) => !i || r.days >= reverse[i - 1].days));
+const permanentRank = model.rank("perm", false, fixedNow);
+assert(permanentRank.length > 0);
+assert(permanentRank.every(r => (r.character.attrib & 3) === 3));
 const future = { up5: [364], up4: [0], major: 9, minor: 0, half: 1, sy: 2030, sm: 1, sd: 1, ey: 2030, em: 1, ed: 20 };
 const past = Object.assign({}, future, { major: 1, sy: 2020, ey: 2020 });
 const sparse = Q.create({ chars: [{ id: 364, cn: "测试", en: "Test", vision: "PYRO", attrib: 5 }], pools: [past, future], jokes: [] });
@@ -69,12 +69,17 @@ assert.equal(sparse.history[364][0].major, 9);
 assert.equal(Q.phase(future, Q.start(future)), "live");
 assert.equal(Q.phase(future, Q.end(future) + 1), "past");
 
-function panel(number, platform = "Windows") {
-    const file = number === 3 ? path.join(shared, `../Vayuvyastra.${platform}/pages/hub/section3Page.html`) : path.join(shared, `pages/hub/section${number}Page.html`);
+function panel(number, platform) {
+    const file = path.join(shared, `pages/hub/section${number}Page.html`);
     const dom = documentFor(fs.readFileSync(file, "utf8")); context.document = dom.document; dom.document.flush = flush;
     context.Gipool.Panels[["pools", "rank", "characters", "jokes"][number - 1]](dom.root);
     flush();
     return Object.assign(dom, { get: id => dom.root.querySelector("#" + id) });
+}
+function setRadio(root, name, value) {
+    const input = root.querySelectorAll("input").find(item => item.getAttribute("name") === name && item.value === value);
+    assert(input, name + ":" + value);
+    input.fire("change");
 }
 let p = panel(1);
 assert.equal(p.get("pool-version").value, "7");
@@ -93,75 +98,89 @@ p.root.querySelector(".character-detail").querySelector("button").fire("click");
 assert.equal(p.get("pool-list").hidden, false);
 assert.equal(p.get("pool-version").value, "7");
 assert.equal(p.document.activeElement, trigger);
-p.get("pool-version").value = "1"; p.get("pool-type").value = "mixed"; p.get("pool-type").fire("change");
+p.get("pool-version").value = "1"; setRadio(p.root, "pool-type", "mixed");
 assert(p.get("pool-list").textContent.includes("没有符合条件"));
 p = panel(2);
 assert(p.root.querySelectorAll(".data-card").length > 0);
-assert(p.get("rank-list").textContent.includes("常驻五星"));
-p.get("rank-star").value = "4"; p.get("rank-star").fire("change");
+assert.deepEqual(p.root.querySelectorAll(".query-radio-group")[0].querySelectorAll(".radio-option").map(label => label.textContent.trim()), ["限定五星", "四星", "常驻五星"]);
+assert.deepEqual(p.root.querySelectorAll(".query-radio-group")[1].querySelectorAll(".radio-option").map(label => label.textContent.trim()), ["等待时间从长到短", "等待时间从短到长"]);
+setRadio(p.root, "rank-star", "4");
 while (!p.root.querySelector(".load-more").hidden) { p.root.querySelector(".load-more").fire("click"); }
 assert(p.get("rank-list").textContent.includes("安柏"));
+setRadio(p.root, "rank-star", "perm");
+while (!p.root.querySelector(".load-more").hidden) { p.root.querySelector(".load-more").fire("click"); }
+assert(p.get("rank-list").textContent.includes("常驻五星"));
+assert(!p.root.querySelector(".permanent-characters"));
+assert(p.root.querySelectorAll(".data-card").every(card => card.textContent.includes("当前为常驻五星") || card.textContent.includes("正在 UP")));
 for (const platform of ["Windows", "WindowsPhone"]) {
     p = panel(3, platform);
     assert.equal(p.root.querySelectorAll(".data-card").length, 0);
     assert.equal(p.get("character-element").value, "");
-    assert.equal(p.get("character-element").children[0].textContent, "请选择");
-    assert(p.get("character-list").textContent.includes("请选择元素"));
+    assert.equal(p.get("character-element").children[0].textContent, "\u8bf7\u9009\u62e9");
+    assert(p.get("character-list").textContent.includes("\u8bf7\u9009\u62e9\u795e\u4e4b\u773c\u7c7b\u578b"));
+    const filters = p.root.querySelectorAll(".character-filter");
+    assert.equal(filters.length, 3);
+    assert(filters.every(filter => !filter.hidden));
     p.get("character-cn-length").value = "2"; p.get("character-cn-length").fire("change");
     assert.equal(p.root.querySelectorAll(".data-card").length, 0);
-    p.get("character-cn-length").value = ""; p.get("character-cn-length").fire("change");
-    p.get("character-search").value = "venti"; p.get("character-search").fire("input");
-    assert.equal(p.root.querySelectorAll(".data-card").length, 1);
-    p.get("character-search").value = "vent"; p.get("character-search").fire("input");
-    assert.equal(p.root.querySelectorAll(".data-card").length, 0);
-    p.get("character-en-length").value = "5"; p.get("character-en-length").fire("change");
-    assert.equal(p.root.querySelectorAll(".data-card").length, 1);
-    p.get("character-search").value = ""; p.get("character-search").fire("input");
-    assert(p.root.querySelectorAll(".data-card").length > 0);
-    p.get("character-en-length").value = ""; p.get("character-en-length").fire("change");
-    assert.equal(p.root.querySelectorAll(".data-card").length, 0);
-    p.get("character-search").value = "venti"; p.get("character-search").fire("input");
     p.get("character-element").value = "ANEMO"; p.get("character-element").fire("change");
+    assert(p.root.querySelectorAll(".data-card").length > 0);
+    p.get("character-search").value = "venti"; p.get("character-search").fire("input");
     assert.equal(p.root.querySelectorAll(".data-card").length, 1);
-    assert(p.get("character-list").textContent.includes("温迪"));
+    assert(filters.every(filter => filter.hidden));
+    assert.equal(p.get("character-element").value, "");
+    assert.equal(p.get("character-cn-length").value, "");
+    assert.equal(p.get("character-en-length").value, "");
+    assert(p.get("character-list").textContent.includes("\u6e29\u8fea"));
+    p.get("character-search").value = "vent"; p.get("character-search").fire("input");
+    assert(p.root.querySelectorAll(".data-card").length > 0);
+    p.get("character-search").value = ""; p.get("character-search").fire("input");
+    assert.equal(p.root.querySelectorAll(".data-card").length, 0);
+    assert(filters.every(filter => !filter.hidden));
+    assert.equal(p.get("character-element").value, "");
+    assert.equal(p.get("character-cn-length").value, "");
+    assert.equal(p.get("character-en-length").value, "");
+    p.get("character-element").value = "ANEMO"; p.get("character-element").fire("change");
+    assert(p.root.querySelectorAll(".data-card").length > 0);
     p.get("character-element").value = "PYRO"; p.get("character-element").fire("change");
-    assert(p.get("character-list").textContent.includes("没有符合条件"));
+    assert(p.root.querySelectorAll(".data-card").length > 0);
+    assert(p.root.querySelectorAll(".data-card").every(card => card.textContent.includes("火")));
     p.get("character-clear").fire("click");
     assert.equal(p.root.querySelectorAll(".data-card").length, 0);
-    assert.equal(p.get("character-element").value, "");
-    p.get("character-element").value = "ANEMO"; p.get("character-element").fire("change");
-    assert(p.root.querySelectorAll(".data-card").length > 0);
-    p.get("character-element").value = ""; p.get("character-element").fire("change");
-    assert.equal(p.root.querySelectorAll(".data-card").length, 0);
-    p.get("character-id").value = "99999"; p.get("character-go").fire("click");
-    assert(p.root.textContent.includes("请输入有效的角色 ID"));
-    p.get("character-id").value = "0"; p.get("character-id").fire("input");
-    assert.equal(p.root.querySelectorAll(".data-card").length, 1);
-    assert(p.get("character-list").textContent.includes("Aether"));
-    p.get("character-id").value = ""; p.get("character-id").fire("input");
-    assert.equal(p.root.querySelectorAll(".data-card").length, 0);
-    p.get("character-id").value = "0"; p.get("character-id").fire("keydown", { key: "Enter" });
-    assert(p.root.querySelector(".character-detail").textContent.includes("Aether"));
+    assert(filters.every(filter => !filter.hidden));
+    assert.equal(p.root.querySelector("#character-id"), null);
+    assert.equal(p.root.querySelector("#character-go"), null);
+    assert(p.get("character-clear"));
 }
+
 p = panel(4);
 const questions = new Set();
 for (let i = 0; i < data.jokes.length; i++) {
     questions.add(p.get("joke-question").textContent);
-    assert(p.get("joke-answer").hidden);
-    p.get("joke-reveal").fire("click"); assert.equal(p.get("joke-answer").hidden, false);
+    const currentJoke = data.jokes.find(joke => joke.q === p.get("joke-question").textContent);
+    assert.equal(p.get("joke-answer").hidden, currentJoke.a !== null);
+    assert.equal(p.get("joke-reveal").disabled, currentJoke.a === null);
+    if (currentJoke.a !== null) {
+        p.get("joke-reveal").fire("click");
+        assert.equal(p.get("joke-answer").hidden, false);
+    }
     if (i < data.jokes.length - 1) { p.get("joke-next").fire("click"); }
 }
 assert.equal(questions.size, data.jokes.length);
 const previous = p.get("joke-question").textContent;
 p.get("joke-next").fire("click"); assert.notEqual(p.get("joke-question").textContent, previous);
 assert(p.get("joke-answer").hidden);
-// Lookup uses IDs even when they are much larger than the character count.
+// Name lookup still supports character IDs that do not match array indexes.
 context.Gipool.Data.current = { chars: [{ id: 364, cn: "稀疏 ID", en: "Sparse", vision: "PYRO", attrib: 5 }], pools: [], jokes: [] };
-p = panel(3); p.get("character-id").value = "364"; p.get("character-go").fire("click");
+p = panel(3); p.get("character-search").value = "\u7a00\u758f ID"; p.get("character-search").fire("input");
+assert.equal(p.root.querySelectorAll(".data-card").length, 1);
+p.root.querySelector(".character-link").fire("click");
 assert(p.root.querySelector(".character-detail").textContent.includes("Sparse"));
 context.Gipool.Data.current = { chars: [], pools: [], jokes: [{ q: "Single", a: null }] };
 p = panel(4); p.get("joke-reveal").fire("click");
 assert(p.get("joke-answer").textContent.includes("没有单独的答案"));
+assert.equal(p.get("joke-answer").hidden, false);
+assert.equal(p.get("joke-reveal").disabled, true);
 p.get("joke-next").fire("click"); assert.equal(p.get("joke-question").textContent, "Single");
 context.Gipool.Data.current = null;
 for (let i = 1; i <= 4; i++) { p = panel(i); assert(p.root.textContent.includes("读取失败")); }
@@ -186,7 +205,7 @@ async function hardwareBack() {
     const roots = dom.root.querySelectorAll(".sectioncontrol"), hub = dom.root.querySelector(".hub");
     hub.winControl = { selectedIndex: 0 };
     for (let i = 0; i < 3; i++) {
-        const file = i === 2 ? path.join(shared, "../Vayuvyastra.WindowsPhone/pages/hub/section3Page.html") : path.join(shared, `pages/hub/section${i + 1}Page.html`);
+        const file = path.join(shared, `pages/hub/section${i + 1}Page.html`);
         roots[i].appendChild(documentFor(fs.readFileSync(file, "utf8")).root.querySelector(".gipool-panel"));
         context.Gipool.Panels[["pools", "rank", "characters"][i]](roots[i]);
     }
@@ -201,9 +220,11 @@ async function hardwareBack() {
         activate(index);
         const panel = roots[index].querySelector(".gipool-panel"); panel.scrollTop = 42;
         if (index === 2) {
-            roots[index].querySelector("#character-id").value = "21";
-            roots[index].querySelector("#character-go").fire("click");
-        } else { roots[index].querySelector(".character-link").fire("click"); }
+            roots[index].querySelector("#character-search").value = "Venti";
+            roots[index].querySelector("#character-search").fire("input");
+            flush();
+        }
+        roots[index].querySelector(".character-link").fire("click");
         assert(roots[index].querySelector(".character-detail"));
     }
     for (let i = 0; i < 3; i++) {

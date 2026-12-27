@@ -40,6 +40,10 @@ class Element {
     }
     fire(type, extra = {}) {
         if (this.disabled) { return; }
+        if (this.tagName === "input" && this.type === "radio" && type === "change") {
+            const name = this.getAttribute("name");
+            this.document.root.querySelectorAll("input").forEach(input => { if (input.type === "radio" && input.getAttribute("name") === name) { input.checked = input === this; } });
+        }
         const event = Object.assign({ target: this, preventDefault() {} }, extra);
         (this.listeners[type] || []).forEach(handler => handler(event));
         if (this.document.flush) { this.document.flush(); }
@@ -63,6 +67,7 @@ function documentFor(html) {
         getElementById(id) { return root.querySelector("#" + id); }
     };
     const root = document.createElement("root"), stack = [root];
+    document.root = root;
     // Test fixtures are the actual static panel fragments, which have no inline scripts.
     const body = html.match(/<body>([\s\S]*?)<\/body>/i)[1];
     for (const token of body.match(/<[^>]*>|[^<]+/g)) {
@@ -73,6 +78,7 @@ function documentFor(html) {
             const attrs = token.slice(tag.length + 1, token.length - 1);
             for (const m of attrs.matchAll(/([\w-]+)(?:="([^"]*)")?/g)) {
                 el.setAttribute(m[1], m[2] || "");
+                if (m[1] === "type") { el.type = m[2]; }
                 if (["hidden", "disabled", "checked"].includes(m[1])) { el[m[1]] = true; }
                 if (m[1] === "value") { el.value = m[2]; }
             }
