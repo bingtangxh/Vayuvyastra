@@ -1,0 +1,51 @@
+/* Shared by Windows 8.1 Hub and Windows Phone 8.1 Pivot. */
+.hubpage .data-status { display: block; font-size: 12px; line-height: 18px; letter-spacing: normal; }
+.hubpage .sectioncontrol { height: 100%; }
+.hubpage .gipool-panel {
+    box-sizing: border-box;
+    height: 100%;
+    padding: 0 16px 32px 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+.gipool-panel .panel-description { margin: 0 0 20px; line-height: 1.6; }
+.gipool-panel .query-controls { margin-bottom: 20px; }
+.gipool-panel .query-controls label { display: block; margin-bottom: 12px; }
+.gipool-panel select, .gipool-panel input[type=search], .gipool-panel input[type=number] {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    margin-top: 6px;
+}
+.gipool-panel .check-control input { margin-right: 8px; }
+.gipool-panel .query-actions { margin: 12px 0; }
+.gipool-panel .query-actions button { margin: 0 12px 12px 0; }
+.gipool-panel .empty-state, .gipool-panel .joke-card {
+    border: 1px solid currentColor;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+.gipool-panel h3 { margin: 0 0 12px; }
+.gipool-panel .empty-state p { margin: 0; line-height: 1.6; }
+.gipool-panel .panel-note { font-size: 14px; line-height: 1.6; }
+.gipool-panel .joke-label { margin: 0 0 16px; }
+.gipool-panel .joke-answer { border-top: 1px solid currentColor; padding-top: 16px; }
+.gipool-panel [hidden] { display: none; }
+.gipool-panel .data-card {
+    border: 1px solid currentColor;
+    padding: 14px;
+    margin-bottom: 12px;
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+}
+.gipool-panel .data-card h3 { font-size: 18px; line-height: 1.5; }
+.gipool-panel .data-card h4 { margin: 0 0 8px; font-size: 16px; }
+.gipool-panel .data-card p { margin: 6px 0; }
+.gipool-panel .character-link { margin: 4px 8px 4px 0; max-width: 100%; white-space: normal; }
+.gipool-panel .up-characters { margin-top: 8px; }
+.gipool-panel .rank-days { font-size: 20px; }
+.gipool-panel .result-count { margin-bottom: 12px; }
+.gipool-panel .character-detail > button { margin-bottom: 16px; }
+.gipool-panel .joke-answer { white-space: pre-wrap; }
+.gipool-panel .load-more { display: block; width: 100%; margin: 16px 0; }

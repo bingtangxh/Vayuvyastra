@@ -1,0 +1,12 @@
+/* Indeterminate native progress uses the platform's Modern UI moving dots. */
+progress.app-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 6px;
+    margin: 0;
+    z-index: 1000;
+    pointer-events: none;
+}
+progress.app-progress[hidden] { display: none; }

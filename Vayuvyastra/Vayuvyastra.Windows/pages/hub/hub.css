@@ -1,0 +1,10 @@
+.hubpage header[role=banner] { position: relative; z-index: 2; }
+.hubpage section[role=main] { -ms-grid-row: 2; min-height: 0; }
+.hubpage .hub { height: 100%; }
+.hubpage .hub .win-hub-surface { height: 100%; }
+.hubpage .hub .section { width: 420px; }
+.hubpage .hub .section3 { width: 460px; }
+.hubpage .hub .win-hub-section-content { overflow: hidden; }
+@media screen and (max-width: 600px) {
+    .hubpage .hub .section { width: calc(100vw - 64px); }
+}

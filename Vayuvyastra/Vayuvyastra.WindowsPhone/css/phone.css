@@ -1,0 +1,31 @@
+﻿#contenthost {
+	background-color: gray;
+}
+
+.fragment header[role=banner] {
+	/* 定义包含后退按钮和页标题的列的网格。*/
+	-ms-grid-columns: 1fr;
+	-ms-grid-rows: 1fr;
+	display: -ms-grid;
+	height: 40px;
+}
+
+	.fragment header[role=banner] .win-navigation-backbutton {
+		visibility: hidden;
+	}
+
+	.fragment header[role=banner] .backbutton {
+		visibility: hidden;
+	}
+
+	.fragment header[role=banner] .titlearea {
+		-ms-grid-column: 1;
+		margin-top: 10px;
+		margin-left: 20px;
+		font-size: 20pt;
+		overflow: visible;
+	}
+
+		.fragment header[role=banner] .titlearea .pagetitle {
+			width: calc(100% - 20px);
+		}

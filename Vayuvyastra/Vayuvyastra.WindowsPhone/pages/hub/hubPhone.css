@@ -1,0 +1,13 @@
+body.phone #contenthost { height: 100%; width: 100%; background-color: transparent; }
+.hubpage.fragment {
+    display: -ms-grid;
+    -ms-grid-columns: 1fr;
+    -ms-grid-rows: 56px 1fr;
+    height: 100%;
+    width: 100%;
+}
+.hubpage header[role=banner] { -ms-grid-row: 1; }
+.hubpage section[role=main] { -ms-grid-row: 2; min-height: 0; }
+.hubpage .hub { height: 100%; }
+.hubpage .win-pivot-item .win-pivot-item-content { box-sizing: border-box; padding: 0 20px; height: 100%; }
+.hubpage .sectioncontrol { width: 100%; }

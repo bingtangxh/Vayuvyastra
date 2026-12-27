@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gipool · 原神祈愿卡池情报</title>
+<style>
+:root{
+  --bg:#101318;
+  --surface:#171b22;
+  --surface-2:#1e242e;
+  --surface-3:#242c38;
+  --line:#2a313d;
+  --line-strong:#3a4352;
+  --ink:#e6e9ee;
+  --ink-2:#9aa3b2;
+  --ink-3:#6b7482;
+  --gold:#e0b15c;
+  --gold-soft:rgba(224,177,92,.14);
+  --gold-ink:#14100a;
+  --ok:#7cc813;
+  --font-ui:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Courier New",monospace;
+  --radius:10px;
+  --radius-sm:6px;
+  --gap:16px;
+  --vis-other:#9aa3b2; --vis-pyro:#ef7938; --vis-hydro:#4cc2f1; --vis-anemo:#33ccb3;
+  --vis-electro:#af8ec1; --vis-dendro:#7cc813; --vis-cryo:#9fd6e3; --vis-geo:#ffb52a;
+  --focus:#e0b15c;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:var(--font-ui);font-size:15px;line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+}
+body{background-image:radial-gradient(1200px 500px at 70% -10%, rgba(224,177,92,.06), transparent 60%)}
+a{color:var(--gold);text-decoration:none}
+a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 clamp(14px,4vw,32px)}
+h1,h2,h3{line-height:1.3;margin:0}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+
+/* ===== header ===== */
+.top{border-bottom:1px solid var(--line);background:linear-gradient(180deg,rgba(30,36,46,.6),rgba(23,27,34,0))}
+.top-inner{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 24px;padding:26px 0 18px}
+.brand h1{font-size:clamp(22px,3.4vw,30px);letter-spacing:.5px}
+.brand h1 .mono{color:var(--gold)}
+.brand p{margin:6px 0 0;color:var(--ink-2);font-size:13.5px;max-width:56ch}
+.statusbox{margin-left:auto;text-align:right}
+.statusbox .now-label{font-size:12px;color:var(--ink-3);letter-spacing:.12em}
+.statusbox .now-state{font-family:var(--font-mono);font-size:14px;margin-top:2px}
+.statline{display:flex;flex-wrap:wrap;gap:8px 20px;padding:10px 0 16px;color:var(--ink-3);font-size:12.5px;font-family:var(--font-mono)}
+.statline b{color:var(--ink-2);font-weight:600}
+
+/* ===== tabs ===== */
+.tabs{position:sticky;top:0;z-index:20;background:rgba(16,19,24,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.tabs-inner{display:flex;gap:4px;overflow-x:auto;padding:8px 0}
+.tab{
+  appearance:none;border:1px solid transparent;background:transparent;color:var(--ink-2);
+  font:inherit;font-size:14px;padding:8px 14px;border-radius:999px;cursor:pointer;white-space:nowrap;
+  transition:transform .12s ease,background .12s ease,color .12s ease;
+}
+.tab:hover{color:var(--ink);background:var(--surface-2)}
+.tab:active{transform:scale(.97)}
+.tab[aria-selected="true"]{color:var(--gold-ink);background:var(--gold);font-weight:600}
+.tab .kbd{font-family:var(--font-mono);font-size:11px;opacity:.75;margin-left:6px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
+
+/* ===== sections ===== */
+main{padding:26px 0 60px}
+.panel{display:none}
+.panel.active{display:block;animation:fadein .25s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.panel-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px;margin-bottom:6px}
+.panel-head h2{font-size:19px}
+.panel-head .src{color:var(--ink-3);font-size:12.5px;font-family:var(--font-mono)}
+.panel-desc{color:var(--ink-2);font-size:13.5px;max-width:76ch;margin:0 0 18px}
+
+/* controls */
+.ctrls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 18px}
+.ctrls label{font-size:12.5px;color:var(--ink-3)}
+select,input[type="search"],input[type="number"]{
+  background:var(--surface-2);border:1px solid var(--line-strong);color:var(--ink);
+  border-radius:var(--radius-sm);padding:7px 10px;font:inherit;font-size:13.5px;
+}
+select:hover,input:hover{border-color:var(--gold)}
+.chip{
+  appearance:none;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--ink-2);
+  font:inherit;font-size:12.5px;padding:5px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;
+  transition:transform .12s ease,background .12s ease,color .12s ease,border-color .12s ease;
+}
+.chip:hover{color:var(--ink);border-color:var(--gold)}
+.chip:active{transform:scale(.96)}
+.chip.on{background:var(--gold);border-color:var(--gold);color:var(--gold-ink);font-weight:600}
+.chip .visdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.group-label{font-size:12px;color:var(--ink-3);letter-spacing:.08em;margin:14px 0 8px}
+.group-label:first-child{margin-top:0}
+
+/* ===== pools ===== */
+.ver{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);margin-bottom:12px;overflow:hidden}
+.ver>summary{
+  list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;
+  padding:12px 16px;user-select:none;
+}
+.ver>summary::-webkit-details-marker{display:none}
+.ver>summary:hover{background:var(--surface-2)}
+.ver>summary .vtag{font-family:var(--font-mono);font-weight:700;font-size:15px;color:var(--gold)}
+.ver>summary .vrange{font-family:var(--font-mono);font-size:12.5px;color:var(--ink-3)}
+.ver>summary .vcount{margin-left:auto;font-size:12px;color:var(--ink-3)}
+.ver>summary .caret{color:var(--ink-3);font-size:11px;transition:transform .15s ease;display:inline-block}
+.ver[open]>summary .caret{transform:rotate(90deg)}
+.poolrow{
+  display:grid;grid-template-columns:96px minmax(150px,1.1fr) minmax(220px,2fr);
+  gap:4px 14px;padding:10px 16px;border-top:1px solid var(--line);align-items:baseline;
+}
+.poolrow.half2{background:rgba(255,255,255,.012)}
+.poolrow.mixed{grid-template-columns:96px minmax(150px,1.1fr) minmax(220px,2fr);background:var(--gold-soft);border-left:3px solid var(--gold)}
+.poolrow.future{opacity:.75}
+.poolrow .ptag{font-family:var(--font-mono);font-size:12.5px;color:var(--ink-2)}
+.poolrow .ptag .halfname{display:block;font-size:11px;color:var(--ink-3);font-family:var(--font-ui)}
+.poolrow.live .ptag .halfname::after{content:"进行中";color:var(--gold-ink);background:var(--gold);border-radius:4px;padding:0 5px;margin-left:6px;font-size:10.5px;font-weight:700}
+.poolrow .pdate{font-family:var(--font-mono);font-size:12.5px;color:var(--ink-2);white-space:nowrap}
+.poolrow .pdate small{color:var(--ink-3)}
+.poolrow .pchars{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.cname{background:none;border:none;padding:0;font:inherit;cursor:pointer;color:var(--ink);font-weight:600;border-bottom:1px dashed transparent}
+.cname:hover{color:var(--gold);border-bottom-color:var(--gold)}
+.cname.c4{font-weight:400;color:var(--ink-2);font-size:13px}
+.cname.c4:hover{color:var(--ink)}
+.vdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px;background:var(--vc,var(--vis-other))}
+.fsd{color:var(--ink-3);font-size:12.5px;font-style:italic}
+.note-live{color:var(--gold);font-size:12px;margin-left:2px}
+@media (max-width:720px){
+  .poolrow{grid-template-columns:1fr;gap:2px}
+  .poolrow.mixed{grid-template-columns:1fr}
+  .poolrow .pdate{order:3}
+}
+
+/* ===== rerun ranking ===== */
+.rankwrap{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);overflow:hidden}
+.rankrow{
+  display:grid;grid-template-columns:44px minmax(120px,1.2fr) 110px minmax(120px,2fr) 90px;
+  gap:10px;align-items:center;padding:9px 16px;border-top:1px solid var(--line);
+}
+.rankrow:first-child{border-top:none}
+.rankrow:hover{background:var(--surface-2)}
+.rankrow .pos{font-family:var(--font-mono);color:var(--ink-3);font-size:13px;text-align:right}
+.rankrow.top1 .pos,.rankrow.top2 .pos,.rankrow.top3 .pos{color:var(--gold);font-weight:700}
+.rname{display:flex;align-items:center;gap:8px;min-width:0}
+.rname .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rname .entag{flex:none;font-size:10.5px;color:var(--ink-3);font-family:var(--font-mono);border:1px solid var(--line);border-radius:4px;padding:0 5px}
+.rdays{font-family:var(--font-mono);font-weight:700;font-size:16px;text-align:right}
+.rdays small{display:block;font-weight:400;font-size:10.5px;color:var(--ink-3);letter-spacing:.08em}
+.rbar{height:6px;border-radius:3px;background:var(--surface-3);overflow:hidden}
+.rbar>i{display:block;height:100%;border-radius:3px;background:var(--vc,var(--vis-other));opacity:.85}
+.rlast{font-family:var(--font-mono);font-size:12px;color:var(--ink-2);text-align:right;white-space:nowrap}
+.rankrow.ups .rdays{color:var(--ok)}
+.rankrow.ups .rbar>i{background:var(--ok)}
+@media (max-width:760px){
+  .rankrow{grid-template-columns:32px minmax(0,1.4fr) 84px;grid-template-areas:"pos name days" ". bar bar" ". last last"}
+  .rankrow .pos{grid-area:pos}.rname{grid-area:name}.rdays{grid-area:days}
+  .rbar{grid-area:bar}.rlast{grid-area:last;text-align:left}
+}
+.perm-note{margin-top:16px;border:1px dashed var(--line-strong);border-radius:var(--radius);padding:12px 16px;color:var(--ink-2);font-size:13px}
+.perm-note b{color:var(--ink)}
+
+/* ===== character query ===== */
+.qbox{display:grid;gap:14px;margin-bottom:18px}
+.qrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.qrow .sep{width:100%;font-size:12px;color:var(--ink-3);letter-spacing:.08em;margin-top:4px}
+.idgo{display:flex;gap:8px;align-items:center}
+.chargrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px}
+.ccard{
+  text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  padding:12px 14px;cursor:pointer;font:inherit;color:var(--ink);
+  transition:transform .12s ease,border-color .12s ease,background .12s ease;
+}
+.ccard:hover{border-color:var(--gold);background:var(--surface-2);transform:translateY(-1px)}
+.ccard:active{transform:translateY(0) scale(.99)}
+.ccard .cid{font-family:var(--font-mono);font-size:11.5px;color:var(--ink-3)}
+.ccard .cn{font-size:15.5px;font-weight:700;margin:2px 0 0}
+.ccard .cen{font-family:var(--font-mono);font-size:11.5px;color:var(--ink-3);overflow-wrap:anywhere}
+.ccard .cmeta{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.badge{font-size:11px;border-radius:5px;padding:1px 7px;border:1px solid var(--line-strong);color:var(--ink-2);white-space:nowrap}
+.badge.vis{border-color:transparent;color:#101318;font-weight:700}
+.badge.r5{color:var(--gold);border-color:rgba(224,177,92,.5)}
+.badge.r4{color:var(--ink-2)}
+.badge.perm{color:var(--vis-hydro);border-color:rgba(76,194,241,.4)}
+.badge.trv{color:var(--ink-2)}
+.badge.collab{color:var(--vis-cryo);border-color:rgba(159,214,227,.4)}
+.emptymsg{color:var(--ink-3);padding:26px 0;text-align:center;font-size:13.5px}
+
+/* dialog */
+dialog.charDialog{
+  background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);
+  border-radius:14px;padding:0;max-width:640px;width:min(94vw,640px);
+}
+dialog.charDialog::backdrop{background:rgba(8,10,14,.72);backdrop-filter:blur(3px)}
+.dlg-head{display:flex;align-items:flex-start;gap:12px;padding:18px 20px 12px;border-bottom:1px solid var(--line)}
+.dlg-head .big{font-size:22px;font-weight:800;line-height:1.25}
+.dlg-head .sub{color:var(--ink-3);font-family:var(--font-mono);font-size:12.5px;margin-top:2px}
+.dlg-close{margin-left:auto;appearance:none;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--ink-2);border-radius:8px;width:32px;height:32px;font-size:15px;cursor:pointer;flex:none}
+.dlg-close:hover{color:var(--ink);border-color:var(--gold)}
+.dlg-body{padding:14px 20px 20px;max-height:min(70vh,560px);overflow:auto}
+.dstats{display:flex;flex-wrap:wrap;gap:10px 22px;margin-bottom:14px}
+.dstats .dstat b{display:block;font-family:var(--font-mono);font-size:20px;color:var(--gold)}
+.dstats .dstat span{font-size:12px;color:var(--ink-3)}
+.uplist{list-style:none;margin:0;padding:0}
+.uplist li{
+  display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;
+  padding:10px 0 10px 16px;border-left:2px solid var(--line-strong);position:relative;
+}
+.uplist li::before{content:"";position:absolute;left:-5px;top:17px;width:8px;height:8px;border-radius:50%;background:var(--vc,var(--gold))}
+.uplist .uver{font-family:var(--font-mono);font-weight:700;color:var(--gold)}
+.uplist .udate{font-family:var(--font-mono);font-size:12.5px;color:var(--ink-2)}
+.uplist .umates{width:100%;font-size:12.5px;color:var(--ink-2)}
+.uplist .umates b{color:var(--ink-3);font-weight:400;font-size:11.5px}
+.noups{color:var(--ink-3);padding:18px 0;text-align:center}
+
+/* ===== jokes ===== */
+.jokeStage{max-width:720px}
+.jokecard{
+  border:1px solid var(--line-strong);border-radius:14px;background:linear-gradient(180deg,var(--surface-2),var(--surface));
+  padding:clamp(20px,4vw,34px);position:relative;overflow:hidden;
+}
+.jokecard::before{
+  content:"“";position:absolute;top:-14px;left:14px;font-size:110px;line-height:1;
+  color:var(--gold);opacity:.14;font-family:Georgia,serif;pointer-events:none;
+}
+.jokecard .jq{font-size:clamp(16px,2.4vw,19px);font-weight:700;line-height:1.6}
+.jokecard .ja{
+  margin-top:14px;padding-top:14px;border-top:1px dashed var(--line-strong);
+  color:var(--gold);font-size:clamp(15px,2.2vw,17.5px);font-weight:600;line-height:1.6;
+}
+.jokecard .ja.hidden-ans .ans-text{filter:blur(7px);cursor:pointer;transition:filter .2s ease;user-select:none}
+.jokecard .ja.hidden-ans:hover .ans-text{filter:blur(4px)}
+.jokecard .ja .reveal-tip{font-size:11.5px;color:var(--ink-3);font-weight:400;display:block;margin-top:6px}
+.jokecard .ja.shown .reveal-tip{display:none}
+.jokefoot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.btn{
+  appearance:none;border:1px solid var(--gold);background:var(--gold);color:var(--gold-ink);
+  font:inherit;font-size:13.5px;font-weight:700;padding:8px 18px;border-radius:999px;cursor:pointer;
+  transition:transform .12s ease,filter .12s ease;
+}
+.btn:hover{filter:brightness(1.08)}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:transparent;color:var(--gold)}
+.jokecount{color:var(--ink-3);font-size:12.5px;font-family:var(--font-mono)}
+
+/* ===== footer ===== */
+footer{border-top:1px solid var(--line);padding:20px 0 34px;color:var(--ink-3);font-size:12.5px}
+footer p{margin:4px 0;max-width:88ch}
+footer code{font-family:var(--font-mono);background:var(--surface-2);border-radius:4px;padding:1px 6px;color:var(--ink-2)}
+.skipnote{margin:0 0 14px;border:1px dashed var(--line-strong);border-radius:var(--radius);padding:10px 14px;color:var(--ink-2);font-size:13px}
+noscript div{margin:0 0 14px;border:1px solid var(--gold);border-radius:var(--radius);padding:10px 14px;color:var(--gold)}
+
+/* print */
+@media print{
+  body{background:#fff;color:#111}
+  .tabs,.btn,.dlg-close,.ctrls,.jokefoot{display:none!important}
+  .panel{display:block!important;page-break-before:always}
+  .panel:first-of-type{page-break-before:avoid}
+  .ver{break-inside:avoid}
+  .top{background:none}
+  .cname{color:#111}
+  .statusbox,.statline{color:#333}
+  .rankwrap,.ver,.ccard{border-color:#bbb;background:#fff}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-inner">
+    <div class="brand">
+      <h1><span class="mono">gipool</span> · 原神祈愿卡池情报</h1>
+      <p>查询原神限定祈愿卡池信息：每一期 UP 五星与四星陪跑、每位限定角色距离上次复刻的天数、以及角色的完整 UP 历史。网页版与命令行版功能一一对应，点击即可查询。</p>
+    </div>
+    <div class="statusbox">
+      <div class="now-label" id="todayLabel">数据状态</div>
+      <div class="now-state" id="poolNow">正在计算当前卡池…</div>
+    </div>
+  </div>
+  <div class="wrap statline" id="statline">
+    <span>角色条目 <b id="stChars">—</b></span>
+    <span>卡池期数 <b id="stPools">—</b></span>
+    <span>版本跨度 <b id="stVer">—</b></span>
+    <span>数据覆盖至 <b id="stEnd">—</b></span>
+    <span>源自 <b>gipool</b> 项目内置数据表</span>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="功能区">
+  <div class="wrap tabs-inner" role="tablist">
+    <button class="tab" role="tab" id="tab-pools" aria-controls="panel-pools" aria-selected="true">卡池总览<span class="kbd">1</span></button>
+    <button class="tab" role="tab" id="tab-rerun" aria-controls="panel-rerun" aria-selected="false">复刻冷却<span class="kbd">2</span></button>
+    <button class="tab" role="tab" id="tab-chars" aria-controls="panel-chars" aria-selected="false">角色查询<span class="kbd">3</span></button>
+    <button class="tab" role="tab" id="tab-jokes" aria-controls="panel-jokes" aria-selected="false">赛诺冷笑话<span class="kbd">4</span></button>
+  </div>
+</nav>
+
+<main class="wrap">
+  <noscript><div>本页面的查询功能需要启用 JavaScript 才能交互；下方静态说明仍可阅读。</div></noscript>
+
+  <!-- ============ 面板1：卡池总览 ============ -->
+  <section class="panel active" id="panel-pools" role="tabpanel" aria-labelledby="tab-pools">
+    <div class="panel-head">
+      <h2>卡池总览</h2>
+      <span class="src">对应命令行功能「查询所有卡池」</span>
+    </div>
+    <p class="panel-desc">按版本列出每一期限定祈愿：UP 五星与四星陪跑角色、开放与结束日期。金色底色的为期末「集录祈愿」（混合旧 UP 角色的常驻池）；带「进行中」角标的表示当前正在开放。点击任意角色名可跳转到该角色的 UP 历史。</p>
+    <div class="ctrls">
+      <label for="verSel">版本</label>
+      <select id="verSel"><option value="all">全部版本</option></select>
+      <label for="typeSel">类型</label>
+      <select id="typeSel">
+        <option value="all">全部卡池</option>
+        <option value="char">角色活动祈愿</option>
+        <option value="mixed">集录祈愿</option>
+      </select>
+      <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="liveOnly" style="accent-color:var(--gold)"> 只看进行中</label>
+    </div>
+    <div id="poolList" aria-live="polite"></div>
+  </section>
+
+  <!-- ============ 面板2：复刻冷却 ============ -->
+  <section class="panel" id="panel-rerun" role="tabpanel" aria-labelledby="tab-rerun" hidden>
+    <div class="panel-head">
+      <h2>复刻冷却排行</h2>
+      <span class="src">对应命令行功能「查询所有角色距离上次复刻已过天数」</span>
+    </div>
+    <p class="panel-desc">统计每位角色自上一次 UP 卡池结束以来经过的天数（按卡池官方结束时刻计算，包含上半 18:00 / 下半 15:00 的差别），最久未复刻的排在最前。天数按你打开页面的时刻实时计算。</p>
+    <div class="ctrls">
+      <div class="qrow" role="group" aria-label="星级切换">
+        <button class="chip on" id="rkFive" type="button">限定五星</button>
+        <button class="chip" id="rkFour" type="button">四星陪跑</button>
+      </div>
+      <label for="rkSort">排序</label>
+      <select id="rkSort">
+        <option value="desc">距上次复刻最久优先</option>
+        <option value="asc">最近复刻优先</option>
+      </select>
+    </div>
+    <div class="rankwrap" id="rankList" aria-live="polite"></div>
+    <div class="perm-note" id="permNote"></div>
+  </section>
+
+  <!-- ============ 面板3：角色查询 ============ -->
+  <section class="panel" id="panel-chars" role="tabpanel" aria-labelledby="tab-chars" hidden>
+    <div class="panel-head">
+      <h2>角色 UP 历史查询</h2>
+      <span class="src">对应命令行功能「查询每一次单独角色卡池」</span>
+    </div>
+    <p class="panel-desc">先用任一方式缩小范围，再点击角色卡片查看 TA 参加过的每一次卡池：期数、开放日期、同池角色，以及距上次复刻的天数。四种筛选方式与命令行版菜单一致。</p>
+    <div class="qbox">
+      <div class="qrow">
+        <input type="search" id="qSearch" placeholder="搜索角色：输入中文或英文名，如「纳西妲」或 Nahida" style="flex:1;min-width:220px" aria-label="按名称搜索角色">
+      </div>
+      <div class="qrow">
+        <span class="sep">按神之眼类型（对应「按照角色神之眼类型筛选」）</span>
+        <div id="visionChips" class="qrow" style="gap:8px"></div>
+      </div>
+      <div class="qrow">
+        <span class="sep">按中文名字数 / 英文名字母数（对应命令行的两种字数筛选）</span>
+        <span style="color:var(--ink-3);font-size:12.5px">中文名字数：</span><span id="cnLenChips" class="qrow" style="gap:6px"></span>
+      </div>
+      <div class="qrow">
+        <span style="color:var(--ink-3);font-size:12.5px">英文名字母数：</span><span id="enLenChips" class="qrow" style="gap:6px"></span>
+      </div>
+      <div class="qrow">
+        <span class="sep">直接输入角色编号（高级，对应命令行「直接输入角色编号」）</span>
+        <div class="idgo">
+          <input type="number" id="qId" min="0" step="1" placeholder="角色编号 0–121" style="width:150px" aria-label="角色编号">
+          <button class="btn ghost" id="goId" type="button">查询该编号</button>
+          <button class="chip" id="clearAll" type="button">清除全部筛选</button>
+        </div>
+      </div>
+    </div>
+    <div class="chargrid" id="charGrid" aria-live="polite"></div>
+    <p class="emptymsg" id="charEmpty" hidden>没有符合筛选条件的角色，试试放宽条件或清除筛选。</p>
+  </section>
+
+  <!-- ============ 面板4：赛诺冷笑话 ============ -->
+  <section class="panel" id="panel-jokes" role="tabpanel" aria-labelledby="tab-jokes" hidden>
+    <div class="panel-head">
+      <h2>赛诺冷笑话</h2>
+      <span class="src">对应命令行彩蛋「显示一个赛诺冷笑话」</span>
+    </div>
+    <p class="panel-desc">大风纪官赛诺的冷笑话合集，命令行版里随机抽取；网页版同样随机不重复抽取，答案默认先藏起来——想好了再揭晓。</p>
+    <div class="jokeStage">
+      <article class="jokecard" id="jokeCard" aria-live="polite">
+        <p class="jq" id="jokeQ">正在抽取笑话…</p>
+        <div class="ja hidden-ans" id="jokeA" role="button" tabindex="0" aria-label="点击揭晓答案">
+          <span class="ans-text" id="jokeAns"></span>
+          <span class="reveal-tip">点击揭晓答案</span>
+        </div>
+      </article>
+      <div class="jokefoot">
+        <button class="btn" id="nextJoke" type="button">再来一个</button>
+        <span class="jokecount" id="jokeCount"></span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>本页面为开源命令行工具 <code>gipool</code>（原神祈愿卡池信息工具，Copyright (c) 2025-2026 BingtangXH，MIT License）的网页交互版。全部数据来自该项目内置的 <code>gipldata.c</code> 角色表与 <code>WishPool</code> 卡池表，天数为按卡池结束时刻的实时计算结果，仅供查询参考。</p>
+    <p>四星陪跑排行、答案揭晓、版本筛选等为网页版新增交互；数据口径与命令行版保持一致。「May the Anemo God bless you.」</p>
+  </div>
+</footer>
+
+<dialog class="charDialog" id="charDlg" aria-labelledby="dlgTitle">
+  <div class="dlg-head">
+    <div>
+      <h3 class="big" id="dlgTitle">角色</h3>
+      <div class="sub" id="dlgSub"></div>
+    </div>
+    <button class="dlg-close" id="dlgClose" type="button" aria-label="关闭">✕</button>
+  </div>
+  <div class="dlg-body" id="dlgBody"></div>
+</dialog>
+
+<script type="application/json" id="gipool-data">{"chars":[{"id":0,"cn":"空","en":"Aether","vision":"VISION_OTHER","attrib":"0"},{"id":1,"cn":"荧","en":"Lumine","vision":"VISION_OTHER","attrib":"1"},{"id":2,"cn":"安柏","en":"Amber","vision":"PYRO","attrib":"4"},{"id":3,"cn":"凯亚","en":"Kaeya","vision":"CRYO","attrib":"4"},{"id":4,"cn":"丽莎","en":"Lisa","vision":"ELECTRO","attrib":"4"},{"id":5,"cn":"芭芭拉","en":"Barbara","vision":"HYDRO","attrib":"4"},{"id":6,"cn":"雷泽","en":"Razor","vision":"ELECTRO","attrib":"4"},{"id":7,"cn":"香菱","en":"Xiangling","vision":"PYRO","attrib":"4"},{"id":8,"cn":"北斗","en":"Beidou","vision":"ELECTRO","attrib":"4"},{"id":9,"cn":"行秋","en":"Xingqiu","vision":"HYDRO","attrib":"4"},{"id":10,"cn":"凝光","en":"Ningguang","vision":"GEO","attrib":"4"},{"id":11,"cn":"菲谢尔","en":"Fischl","vision":"ELECTRO","attrib":"4"},{"id":12,"cn":"班尼特","en":"Bennett","vision":"PYRO","attrib":"4"},{"id":13,"cn":"诺艾尔","en":"Noelle","vision":"GEO","attrib":"4"},{"id":14,"cn":"重云","en":"Chongyun","vision":"CRYO","attrib":"4"},{"id":15,"cn":"砂糖","en":"Sucrose","vision":"ANEMO","attrib":"4"},{"id":16,"cn":"琴","en":"Jean","vision":"ANEMO","attrib":"3"},{"id":17,"cn":"迪卢克","en":"Diluc","vision":"PYRO","attrib":"3"},{"id":18,"cn":"七七","en":"Qiqi","vision":"CRYO","attrib":"3"},{"id":19,"cn":"莫娜","en":"Mona","vision":"HYDRO","attrib":"3"},{"id":20,"cn":"刻晴","en":"Keqing","vision":"ELECTRO","attrib":"627"},{"id":21,"cn":"温迪","en":"Venti","vision":"ANEMO","attrib":"5"},{"id":22,"cn":"可莉","en":"Klee","vision":"PYRO","attrib":"5"},{"id":23,"cn":"迪奥娜","en":"Diona","vision":"CRYO","attrib":"4"},{"id":24,"cn":"达达利亚","en":"Tartaglia","vision":"HYDRO","attrib":"5"},{"id":25,"cn":"辛焱","en":"Xinyan","vision":"PYRO","attrib":"4"},{"id":26,"cn":"钟离","en":"Zhongli","vision":"GEO","attrib":"5"},{"id":27,"cn":"阿贝多","en":"Albedo","vision":"GEO","attrib":"5"},{"id":28,"cn":"甘雨","en":"Ganyu","vision":"CRYO","attrib":"5"},{"id":29,"cn":"魈","en":"Xiao","vision":"ANEMO","attrib":"5"},{"id":30,"cn":"胡桃","en":"Hutao","vision":"PYRO","attrib":"5"},{"id":31,"cn":"罗莎莉亚","en":"Rosaria","vision":"CRYO","attrib":"4"},{"id":32,"cn":"烟绯","en":"Yanfei","vision":"PYRO","attrib":"4"},{"id":33,"cn":"优菈","en":"Eula","vision":"CRYO","attrib":"5"},{"id":34,"cn":"枫原万叶","en":"Kaedehara Kazuha","vision":"ANEMO","attrib":"5"},{"id":35,"cn":"神里绫华","en":"Kamisato Ayaka","vision":"CRYO","attrib":"5"},{"id":36,"cn":"早柚","en":"Sayu","vision":"ANEMO","attrib":"4"},{"id":37,"cn":"宵宫","en":"Yoimiya","vision":"PYRO","attrib":"5"},{"id":38,"cn":"埃洛伊","en":"Aloy","vision":"HYDRO","attrib":"2"},{"id":39,"cn":"九条裟罗","en":"Kujou Sara","vision":"ELECTRO","attrib":"4"},{"id":40,"cn":"雷电将军","en":"Raiden Shogun","vision":"ELECTRO","attrib":"5"},{"id":41,"cn":"珊瑚宫心海","en":"Sangonomiya Kokomi","vision":"HYDRO","attrib":"5"},{"id":42,"cn":"托马","en":"Thoma","vision":"PYRO","attrib":"4"},{"id":43,"cn":"五郎","en":"Gorou","vision":"GEO","attrib":"4"},{"id":44,"cn":"荒泷一斗","en":"Arataki Itto","vision":"GEO","attrib":"5"},{"id":45,"cn":"云堇","en":"Yunjin","vision":"GEO","attrib":"4"},{"id":46,"cn":"申鹤","en":"Shenhe","vision":"CRYO","attrib":"5"},{"id":47,"cn":"八重神子","en":"Yae Miko","vision":"ELECTRO","attrib":"5"},{"id":48,"cn":"神里绫人","en":"Kamisato Ayato","vision":"HYDRO","attrib":"5"},{"id":49,"cn":"夜兰","en":"Yelan","vision":"HYDRO","attrib":"5"},{"id":50,"cn":"久岐忍","en":"Kuki Shinobu","vision":"ELECTRO","attrib":"4"},{"id":51,"cn":"鹿野院平藏","en":"Shikanoin Heizou","vision":"ANEMO","attrib":"4"},{"id":52,"cn":"柯莱","en":"Collei","vision":"DENDRO","attrib":"4"},{"id":53,"cn":"提纳里","en":"Tighnari","vision":"DENDRO","attrib":"1547"},{"id":54,"cn":"多莉","en":"Dori","vision":"ELECTRO","attrib":"4"},{"id":55,"cn":"坎蒂丝","en":"Candace","vision":"HYDRO","attrib":"4"},{"id":56,"cn":"赛诺","en":"Cyno","vision":"ELECTRO","attrib":"5"},{"id":57,"cn":"妮露","en":"Nilou","vision":"HYDRO","attrib":"5"},{"id":58,"cn":"纳西妲","en":"Nahida","vision":"DENDRO","attrib":"5"},{"id":59,"cn":"莱依拉","en":"Layla","vision":"CRYO","attrib":"4"},{"id":60,"cn":"珐露珊","en":"Faruzan","vision":"ANEMO","attrib":"4"},{"id":61,"cn":"流浪者","en":"Wanderer","vision":"ANEMO","attrib":"5"},{"id":62,"cn":"瑶瑶","en":"Yao Yao","vision":"DENDRO","attrib":"4"},{"id":63,"cn":"艾尔海森","en":"Alhaitham","vision":"DENDRO","attrib":"5"},{"id":64,"cn":"迪希雅","en":"Dehya","vision":"PYRO","attrib":"1707"},{"id":65,"cn":"米卡","en":"Mika","vision":"CRYO","attrib":"4"},{"id":66,"cn":"卡维","en":"Kaveh","vision":"DENDRO","attrib":"4"},{"id":67,"cn":"白术","en":"Baizhu","vision":"DENDRO","attrib":"5"},{"id":68,"cn":"绮良良","en":"Kirara","vision":"DENDRO","attrib":"4"},{"id":69,"cn":"琳妮特","en":"Lynette","vision":"ANEMO","attrib":"4"},{"id":70,"cn":"林尼","en":"Lyney","vision":"PYRO","attrib":"5"},{"id":71,"cn":"菲米尼","en":"Freminet","vision":"CRYO","attrib":"4"},{"id":72,"cn":"那维莱特","en":"Neuvillette","vision":"HYDRO","attrib":"5"},{"id":73,"cn":"莱欧斯利","en":"Wriothesley","vision":"CRYO","attrib":"5"},{"id":74,"cn":"夏洛蒂","en":"Charlotte","vision":"CRYO","attrib":"4"},{"id":75,"cn":"芙宁娜","en":"Furina","vision":"HYDRO","attrib":"5"},{"id":76,"cn":"娜维娅","en":"Navia","vision":"GEO","attrib":"5"},{"id":77,"cn":"夏沃蕾","en":"Chevreuse","vision":"PYRO","attrib":"4"},{"id":78,"cn":"嘉明","en":"Gaming","vision":"PYRO","attrib":"4"},{"id":79,"cn":"闲云","en":"Xianyun","vision":"ANEMO","attrib":"5"},{"id":80,"cn":"千织","en":"Chiori","vision":"GEO","attrib":"5"},{"id":81,"cn":"阿蕾奇诺","en":"Arlecchino","vision":"PYRO","attrib":"5"},{"id":82,"cn":"赛索斯","en":"Sethos","vision":"ELECTRO","attrib":"4"},{"id":83,"cn":"克洛琳德","en":"Clorinde","vision":"ELECTRO","attrib":"5"},{"id":84,"cn":"希格雯","en":"Sigewinne","vision":"HYDRO","attrib":"5"},{"id":85,"cn":"艾梅莉埃","en":"Emilie","vision":"DENDRO","attrib":"5"},{"id":86,"cn":"卡齐娜","en":"Kachina","vision":"GEO","attrib":"4"},{"id":87,"cn":"玛拉妮","en":"Mualani","vision":"HYDRO","attrib":"5"},{"id":88,"cn":"基尼奇","en":"Kinich","vision":"DENDRO","attrib":"5"},{"id":89,"cn":"希诺宁","en":"Xilonen","vision":"GEO","attrib":"5"},{"id":90,"cn":"欧洛伦","en":"Ororon","vision":"ELECTRO","attrib":"4"},{"id":91,"cn":"恰斯卡","en":"Chasca","vision":"ANEMO","attrib":"5"},{"id":92,"cn":"茜特菈莉","en":"Citlali","vision":"CRYO","attrib":"5"},{"id":93,"cn":"玛薇卡","en":"Mavuika","vision":"PYRO","attrib":"5"},{"id":94,"cn":"蓝砚","en":"Lan Yan","vision":"ANEMO","attrib":"4"},{"id":95,"cn":"梦见月瑞希","en":"Yumemizuki Mizuki","vision":"ANEMO","attrib":"2699"},{"id":96,"cn":"伊安珊","en":"Iansan","vision":"ELECTRO","attrib":"4"},{"id":97,"cn":"瓦雷莎","en":"Varesa","vision":"ELECTRO","attrib":"5"},{"id":98,"cn":"伊法","en":"Ifa","vision":"ANEMO","attrib":"4"},{"id":99,"cn":"爱可菲","en":"Escoffier","vision":"CRYO","attrib":"5"},{"id":100,"cn":"塔利雅","en":"Dahlia","vision":"HYDRO","attrib":"4"},{"id":101,"cn":"丝柯克","en":"Skirk","vision":"CRYO","attrib":"5"},{"id":102,"cn":"伊涅芙","en":"Ineffa","vision":"ELECTRO","attrib":"5"},{"id":103,"cn":"爱诺","en":"Aino","vision":"HYDRO","attrib":"4"},{"id":104,"cn":"菈乌玛","en":"Lauma","vision":"DENDRO","attrib":"5"},{"id":105,"cn":"菲林斯","en":"Flins","vision":"ELECTRO","attrib":"5"},{"id":106,"cn":"奈芙尔","en":"Nefer","vision":"DENDRO","attrib":"5"},{"id":107,"cn":"雅柯达","en":"Jahoda","vision":"ANEMO","attrib":"4"},{"id":108,"cn":"杜林","en":"Durin","vision":"PYRO","attrib":"5"},{"id":109,"cn":"叶洛亚","en":"Illgua","vision":"GEO","attrib":"4"},{"id":110,"cn":"兹白","en":"Zibai","vision":"GEO","attrib":"5"},{"id":111,"cn":"哥伦比娅","en":"Columbina","vision":"HYDRO","attrib":"5"},{"id":112,"cn":"法尔伽","en":"Varka","vision":"ANEMO","attrib":"5"},{"id":113,"cn":"洛恩","en":"Lohen","vision":"CRYO","attrib":"5"},{"id":114,"cn":"莉奈娅","en":"Linnea","vision":"GEO","attrib":"5"},{"id":115,"cn":"妮可","en":"Nicole","vision":"PYRO","attrib":"5"},{"id":116,"cn":"布伦妮","en":"Prune","vision":"ANEMO","attrib":"4"},{"id":117,"cn":"桑多涅","en":"Sandrone","vision":"CRYO","attrib":"5"},{"id":118,"cn":"奥黛塔","en":"Odette","vision":"CRYO","attrib":"5"},{"id":119,"cn":"阿罗夏","en":"Alyosha","vision":"ELECTRO","attrib":"4"},{"id":120,"cn":"薇斯纳","en":"Vesna","vision":"ANEMO","attrib":"5"},{"id":121,"cn":"沃雅妮莎","en":"Vodyanitsa","vision":"HYDRO","attrib":"5"}],"pools":[{"up5":[21],"up4":[11,7,5],"major":1,"minor":0,"half":1,"sy":2020,"sm":9,"sd":28,"ey":2020,"em":10,"ed":18},{"up5":[22],"up4":[15,9,13],"major":1,"minor":0,"half":2,"sy":2020,"sm":10,"sd":20,"ey":2020,"em":11,"ed":10},{"up5":[24],"up4":[8,10,23],"major":1,"minor":1,"half":1,"sy":2020,"sm":11,"sd":11,"ey":2020,"em":12,"ed":1},{"up5":[26],"up4":[6,14,25],"major":1,"minor":1,"half":2,"sy":2020,"sm":12,"sd":1,"ey":2020,"em":12,"ed":22},{"up5":[27],"up4":[15,11,12],"major":1,"minor":2,"half":1,"sy":2020,"sm":12,"sd":23,"ey":2021,"em":1,"ed":12},{"up5":[28],"up4":[7,9,13],"major":1,"minor":2,"half":2,"sy":2021,"sm":1,"sd":12,"ey":2021,"em":2,"ed":2},{"up5":[29],"up4":[8,25,23],"major":1,"minor":3,"half":1,"sy":2021,"sm":2,"sd":3,"ey":2021,"em":2,"ed":17},{"up5":[20],"up4":[12,10,5],"major":1,"minor":3,"half":2,"sy":2021,"sm":2,"sd":17,"ey":2021,"em":3,"ed":2},{"up5":[30],"up4":[7,9,14],"major":1,"minor":3,"half":3,"sy":2021,"sm":3,"sd":2,"ey":2021,"em":3,"ed":16},{"up5":[21],"up4":[6,15,13],"major":1,"minor":4,"half":1,"sy":2021,"sm":3,"sd":17,"ey":2021,"em":4,"ed":6},{"up5":[24],"up4":[5,11,31],"major":1,"minor":4,"half":2,"sy":2021,"sm":4,"sd":6,"ey":2021,"em":4,"ed":27},{"up5":[26],"up4":[32,13,23],"major":1,"minor":5,"half":1,"sy":2021,"sm":4,"sd":28,"ey":2021,"em":5,"ed":18},{"up5":[33],"up4":[9,8,25],"major":1,"minor":5,"half":2,"sy":2021,"sm":5,"sd":18,"ey":2021,"em":6,"ed":8},{"up5":[22],"up4":[11,15,5],"major":1,"minor":6,"half":1,"sy":2021,"sm":6,"sd":9,"ey":2021,"em":6,"ed":29},{"up5":[34],"up4":[31,6,12],"major":1,"minor":6,"half":2,"sy":2021,"sm":6,"sd":29,"ey":2021,"em":7,"ed":20},{"up5":[35],"up4":[14,10,32],"major":2,"minor":0,"half":1,"sy":2021,"sm":7,"sd":21,"ey":2021,"em":8,"ed":10},{"up5":[37],"up4":[23,36,25],"major":2,"minor":0,"half":2,"sy":2021,"sm":8,"sd":10,"ey":2021,"em":8,"ed":31},{"up5":[40],"up4":[39,15,7],"major":2,"minor":1,"half":1,"sy":2021,"sm":9,"sd":1,"ey":2021,"em":9,"ed":21},{"up5":[41],"up4":[31,8,9],"major":2,"minor":1,"half":2,"sy":2021,"sm":9,"sd":21,"ey":2021,"em":10,"ed":12},{"up5":[24],"up4":[14,10,32],"major":2,"minor":2,"half":1,"sy":2021,"sm":10,"sd":23,"ey":2021,"em":11,"ed":2},{"up5":[30],"up4":[42,36,23],"major":2,"minor":2,"half":2,"sy":2021,"sm":11,"sd":2,"ey":2021,"em":11,"ed":23},{"up5":[27],"up4":[31,13,12],"major":2,"minor":3,"half":1,"sy":2021,"sm":11,"sd":24,"ey":2021,"em":12,"ed":14},{"up5":[33],"up4":[5,43,7],"major":2,"minor":3,"half":2,"sy":2021,"sm":12,"sd":14,"ey":2022,"em":1,"ed":4},{"up5":[46,29],"up4":[45,10,14],"major":2,"minor":4,"half":1,"sy":2022,"sm":1,"sd":5,"ey":2022,"em":1,"ed":25},{"up5":[26,28],"up4":[9,8,32],"major":2,"minor":4,"half":2,"sy":2022,"sm":1,"sd":25,"ey":2022,"em":2,"ed":15},{"up5":[47],"up4":[42,11,23],"major":2,"minor":5,"half":1,"sy":2022,"sm":2,"sd":16,"ey":2022,"em":3,"ed":8},{"up5":[40,41],"up4":[39,25,12],"major":2,"minor":5,"half":2,"sy":2022,"sm":3,"sd":8,"ey":2022,"em":3,"ed":29},{"up5":[48,21],"up4":[45,15,7],"major":2,"minor":6,"half":1,"sy":2022,"sm":3,"sd":30,"ey":2022,"em":4,"ed":19},{"up5":[35],"up4":[36,31,6],"major":2,"minor":6,"half":2,"sy":2022,"sm":4,"sd":19,"ey":2022,"em":5,"ed":31},{"up5":[49,29],"up4":[5,13,32],"major":2,"minor":7,"half":1,"sy":2022,"sm":5,"sd":31,"ey":2022,"em":6,"ed":21},{"up5":[44],"up4":[50,43,14],"major":2,"minor":7,"half":2,"sy":2022,"sm":6,"sd":21,"ey":2022,"em":7,"ed":12},{"up5":[34,22],"up4":[51,42,10],"major":2,"minor":8,"half":1,"sy":2022,"sm":7,"sd":13,"ey":2022,"em":8,"ed":2},{"up5":[37],"up4":[45,25,12],"major":2,"minor":8,"half":2,"sy":2022,"sm":8,"sd":2,"ey":2022,"em":8,"ed":23},{"up5":[53,26],"up4":[52,23,11],"major":3,"minor":0,"half":1,"sy":2022,"sm":8,"sd":24,"ey":2022,"em":9,"ed":9},{"up5":[41,28],"up4":[54,15,9],"major":3,"minor":0,"half":2,"sy":2022,"sm":9,"sd":9,"ey":2022,"em":9,"ed":27},{"up5":[56,21],"up4":[50,55,36],"major":3,"minor":1,"half":1,"sy":2022,"sm":9,"sd":28,"ey":2022,"em":10,"ed":14},{"up5":[57,27],"up4":[5,8,7],"major":3,"minor":1,"half":2,"sy":2022,"sm":10,"sd":14,"ey":2022,"em":11,"ed":1},{"up5":[58,37],"up4":[13,6,12],"major":3,"minor":2,"half":1,"sy":2022,"sm":11,"sd":2,"ey":2022,"em":11,"ed":18},{"up5":[47,24],"up4":[59,51,42],"major":3,"minor":2,"half":2,"sy":2022,"sm":11,"sd":18,"ey":2022,"em":12,"ed":6},{"up5":[61,44],"up4":[60,43,32],"major":3,"minor":3,"half":1,"sy":2022,"sm":12,"sd":7,"ey":2022,"em":12,"ed":27},{"up5":[40,48],"up4":[39,31,36],"major":3,"minor":3,"half":2,"sy":2022,"sm":12,"sd":27,"ey":2023,"em":1,"ed":17},{"up5":[63,29],"up4":[62,45,25],"major":3,"minor":4,"half":1,"sy":2023,"sm":1,"sd":18,"ey":2023,"em":2,"ed":7},{"up5":[30,49],"up4":[9,10,8],"major":3,"minor":4,"half":2,"sy":2023,"sm":2,"sd":7,"ey":2023,"em":2,"ed":28},{"up5":[64,56],"up4":[5,52,12],"major":3,"minor":5,"half":1,"sy":2023,"sm":3,"sd":1,"ey":2023,"em":3,"ed":21},{"up5":[35,46],"up4":[65,15,23],"major":3,"minor":5,"half":2,"sy":2023,"sm":3,"sd":21,"ey":2023,"em":4,"ed":11},{"up5":[58,57],"up4":[50,59,54],"major":3,"minor":6,"half":1,"sy":2023,"sm":4,"sd":12,"ey":2023,"em":5,"ed":2},{"up5":[67,28],"up4":[66,55,11],"major":3,"minor":6,"half":2,"sy":2023,"sm":5,"sd":2,"ey":2023,"em":5,"ed":23},{"up5":[37,47],"up4":[68,45,14],"major":3,"minor":7,"half":1,"sy":2023,"sm":5,"sd":24,"ey":2023,"em":6,"ed":13},{"up5":[34,63],"up4":[62,51,7],"major":3,"minor":7,"half":2,"sy":2023,"sm":6,"sd":13,"ey":2023,"em":7,"ed":4},{"up5":[33,22],"up4":[65,42,6],"major":3,"minor":8,"half":1,"sy":2023,"sm":7,"sd":5,"ey":2023,"em":7,"ed":25},{"up5":[41,61],"up4":[60,31,32],"major":3,"minor":8,"half":2,"sy":2023,"sm":7,"sd":25,"ey":2023,"em":8,"ed":15},{"up5":[70,49],"up4":[69,5,12],"major":4,"minor":0,"half":1,"sy":2023,"sm":8,"sd":16,"ey":2023,"em":9,"ed":5},{"up5":[26,24],"up4":[71,36,13],"major":4,"minor":0,"half":2,"sy":2023,"sm":9,"sd":5,"ey":2023,"em":9,"ed":26},{"up5":[72,30],"up4":[9,11,23],"major":4,"minor":1,"half":1,"sy":2023,"sm":9,"sd":27,"ey":2023,"em":10,"ed":17},{"up5":[73,21],"up4":[54,42,14],"major":4,"minor":1,"half":2,"sy":2023,"sm":10,"sd":17,"ey":2023,"em":11,"ed":7},{"up5":[75,67],"up4":[74,52,8],"major":4,"minor":2,"half":1,"sy":2023,"sm":11,"sd":8,"ey":2023,"em":11,"ed":28},{"up5":[56,48],"up4":[68,50,7],"major":4,"minor":2,"half":2,"sy":2023,"sm":11,"sd":28,"ey":2023,"em":12,"ed":19},{"up5":[76,35],"up4":[15,31,55],"major":4,"minor":3,"half":1,"sy":2023,"sm":12,"sd":20,"ey":2024,"em":1,"ed":9},{"up5":[40,37],"up4":[77,39,12],"major":4,"minor":3,"half":2,"sy":2024,"sm":1,"sd":9,"ey":2024,"em":1,"ed":30},{"up5":[79,58],"up4":[78,60,13],"major":4,"minor":4,"half":1,"sy":2024,"sm":1,"sd":31,"ey":2024,"em":2,"ed":20},{"up5":[47,29],"up4":[62,10,25],"major":4,"minor":4,"half":2,"sy":2024,"sm":2,"sd":20,"ey":2024,"em":3,"ed":12},{"up5":[80,44],"up4":[54,42,45],"major":4,"minor":5,"half":1,"sy":2024,"sm":3,"sd":13,"ey":2024,"em":4,"ed":2},{"up5":[33,19,27,22,17,16],"up4":[0],"major":4,"minor":5,"half":11,"sy":2024,"sm":3,"sd":13,"ey":2024,"em":4,"ed":2},{"up5":[72,34],"up4":[5,9,32],"major":4,"minor":5,"half":2,"sy":2024,"sm":4,"sd":2,"ey":2024,"em":4,"ed":23},{"up5":[81,70],"up4":[69,71,7],"major":4,"minor":6,"half":1,"sy":2024,"sm":4,"sd":24,"ey":2024,"em":5,"ed":14},{"up5":[67,61],"up4":[59,60,8],"major":4,"minor":6,"half":2,"sy":2024,"sm":5,"sd":14,"ey":2024,"em":6,"ed":4},{"up5":[83,63],"up4":[82,42,12],"major":4,"minor":7,"half":1,"sy":2024,"sm":6,"sd":5,"ey":2024,"em":6,"ed":25},{"up5":[84,75],"up4":[78,31,13],"major":4,"minor":7,"half":2,"sy":2024,"sm":6,"sd":25,"ey":2024,"em":7,"ed":16},{"up5":[76,57],"up4":[68,66,10],"major":4,"minor":8,"half":1,"sy":2024,"sm":7,"sd":17,"ey":2024,"em":8,"ed":6},{"up5":[85,49],"up4":[32,7,6],"major":4,"minor":8,"half":2,"sy":2024,"sm":8,"sd":6,"ey":2024,"em":8,"ed":27},{"up5":[87,34],"up4":[86,25,12],"major":5,"minor":0,"half":1,"sy":2024,"sm":8,"sd":28,"ey":2024,"em":9,"ed":17},{"up5":[88,40],"up4":[42,39,77],"major":5,"minor":0,"half":2,"sy":2024,"sm":9,"sd":17,"ey":2024,"em":10,"ed":8},{"up5":[89,80],"up4":[54,55,52],"major":5,"minor":1,"half":1,"sy":2024,"sm":10,"sd":9,"ey":2024,"em":10,"ed":29},{"up5":[58,30],"up4":[82,9,50],"major":5,"minor":1,"half":2,"sy":2024,"sm":10,"sd":29,"ey":2024,"em":11,"ed":19},{"up5":[91,70],"up4":[90,15,5],"major":5,"minor":2,"half":1,"sy":2024,"sm":11,"sd":20,"ey":2024,"em":12,"ed":10},{"up5":[72,26],"up4":[51,11,62],"major":5,"minor":2,"half":2,"sy":2024,"sm":12,"sd":10,"ey":2024,"em":12,"ed":31},{"up5":[93,92],"up4":[86,23,12],"major":5,"minor":3,"half":1,"sy":2025,"sm":1,"sd":1,"ey":2025,"em":1,"ed":21},{"up5":[81,83],"up4":[94,74,31],"major":5,"minor":3,"half":2,"sy":2025,"sm":1,"sd":21,"ey":2025,"em":2,"ed":11},{"up5":[67,46,20,28,18,24,29],"up4":[0],"major":5,"minor":3,"half":12,"sy":2025,"sm":1,"sd":21,"ey":2025,"em":2,"ed":11},{"up5":[95,84],"up4":[43,7,36],"major":5,"minor":4,"half":1,"sy":2025,"sm":2,"sd":12,"ey":2025,"em":3,"ed":4},{"up5":[75,73],"up4":[74,14,65],"major":5,"minor":4,"half":2,"sy":2025,"sm":3,"sd":4,"ey":2025,"em":3,"ed":25},{"up5":[97,79],"up4":[96,77,78],"major":5,"minor":5,"half":1,"sy":2025,"sm":3,"sd":26,"ey":2025,"em":4,"ed":15},{"up5":[89,21],"up4":[60,32,8],"major":5,"minor":5,"half":2,"sy":2025,"sm":4,"sd":15,"ey":2025,"em":5,"ed":6},{"up5":[99,76],"up4":[98,90,59],"major":5,"minor":6,"half":1,"sy":2025,"sm":5,"sd":7,"ey":2025,"em":5,"ed":27},{"up5":[88,40],"up4":[42,39,69],"major":5,"minor":6,"half":2,"sy":2025,"sm":5,"sd":27,"ey":2025,"em":6,"ed":17},{"up5":[35,48,37,80,47,44,41,34],"up4":[0],"major":5,"minor":6,"half":12,"sy":2025,"sm":5,"sd":27,"ey":2025,"em":6,"ed":17},{"up5":[101,46],"up4":[100,55,23],"major":5,"minor":7,"half":1,"sy":2025,"sm":6,"sd":18,"ey":2025,"em":7,"ed":8},{"up5":[93,85],"up4":[62,7,96],"major":5,"minor":7,"half":2,"sy":2025,"sm":7,"sd":8,"ey":2025,"em":7,"ed":29},{"up5":[102,92],"up4":[82,11,9],"major":5,"minor":8,"half":1,"sy":2025,"sm":7,"sd":30,"ey":2025,"em":8,"ed":19},{"up5":[87,91],"up4":[98,90,12],"major":5,"minor":8,"half":2,"sy":2025,"sm":8,"sd":19,"ey":2025,"em":9,"ed":9},{"up5":[104,58],"up4":[66,50,5],"major":6,"minor":0,"half":1,"sy":2025,"sm":9,"sd":10,"ey":2025,"em":9,"ed":30},{"up5":[64,63,61,56,57,53],"up4":[0],"major":6,"minor":0,"half":11,"sy":2025,"sm":9,"sd":10,"ey":2025,"em":9,"ed":30},{"up5":[105,49],"up4":[103,15,54],"major":6,"minor":0,"half":2,"sy":2025,"sm":9,"sd":30,"ey":2025,"em":10,"ed":21},{"up5":[106,75],"up4":[62,9,52],"major":6,"minor":1,"half":1,"sy":2025,"sm":10,"sd":22,"ey":2025,"em":11,"ed":11},{"up5":[81,26],"up4":[94,45,31],"major":6,"minor":1,"half":2,"sy":2025,"sm":11,"sd":11,"ey":2025,"em":12,"ed":2},{"up5":[108,21],"up4":[107,60,12],"major":6,"minor":2,"half":1,"sy":2025,"sm":12,"sd":3,"ey":2025,"em":12,"ed":23},{"up5":[97,89],"up4":[96,77,78],"major":6,"minor":2,"half":2,"sy":2025,"sm":12,"sd":23,"ey":2026,"em":1,"ed":13},{"up5":[111,102],"up4":[98,82,11],"major":6,"minor":3,"half":1,"sy":2026,"sm":1,"sd":14,"ey":2026,"em":2,"ed":3},{"up5":[110,72],"up4":[109,103,43],"major":6,"minor":3,"half":2,"sy":2026,"sm":2,"sd":3,"ey":2026,"em":2,"ed":24},{"up5":[112,105],"up4":[12,7,15],"major":6,"minor":4,"half":1,"sy":2026,"sm":2,"sd":25,"ey":2026,"em":3,"ed":17},{"up5":[33,27,22,19,17,16],"up4":[0],"major":6,"minor":4,"half":11,"sy":2026,"sm":2,"sd":25,"ey":2026,"em":3,"ed":17},{"up5":[101,99],"up4":[100,55,74],"major":6,"minor":4,"half":2,"sy":2026,"sm":3,"sd":17,"ey":2026,"em":4,"ed":7},{"up5":[114,91],"up4":[109,103,13],"major":6,"minor":5,"half":1,"sy":2026,"sm":4,"sd":8,"ey":2026,"em":4,"ed":28},{"up5":[104,106],"up4":[68,9,107],"major":6,"minor":5,"half":2,"sy":2026,"sm":4,"sd":28,"ey":2026,"em":5,"ed":19},{"up5":[85,83,76,84,70],"up4":[0],"major":6,"minor":5,"half":12,"sy":2026,"sm":4,"sd":28,"ey":2026,"em":5,"ed":19},{"up5":[115,108],"up4":[116,11,6],"major":6,"minor":6,"half":1,"sy":2026,"sm":5,"sd":20,"ey":2026,"em":6,"ed":9},{"up5":[113,93],"up4":[65,7,12],"major":6,"minor":6,"half":2,"sy":2026,"sm":6,"sd":9,"ey":2026,"em":6,"ed":30},{"up5":[117,92],"up4":[71,23,8],"major":6,"minor":7,"half":1,"sy":2026,"sm":7,"sd":1,"ey":2026,"em":7,"ed":21},{"up5":[95,73,56,47,18],"up4":[0],"major":6,"minor":7,"half":11,"sy":2026,"sm":7,"sd":1,"ey":2026,"em":7,"ed":21},{"up5":[111,40],"up4":[107,82,90],"major":6,"minor":7,"half":2,"sy":2026,"sm":7,"sd":21,"ey":2026,"em":8,"ed":11},{"up5":[118,81],"up4":[119,15,69],"major":7,"minor":0,"half":1,"sy":2026,"sm":8,"sd":12,"ey":2026,"em":9,"ed":1},{"up5":[105,102],"up4":[103,96,94],"major":7,"minor":0,"half":2,"sy":2026,"sm":9,"sd":1,"ey":2026,"em":9,"ed":22},{"up5":[120,121],"up4":[null],"major":7,"minor":1,"half":1,"sy":2026,"sm":9,"sd":23,"ey":2026,"em":10,"ed":13},{"up5":[101,99],"up4":[null],"major":7,"minor":1,"half":2,"sy":2026,"sm":10,"sd":14,"ey":2026,"em":11,"ed":4}],"jokes":[{"q":"提瓦特哪个国家的建筑最不牢固？","a":"须弥，因为须弥墙危（须弥蔷薇）"},{"q":"夜兰手镯摔坏了应该找谁修？","a":"找琴团长，因为琴能补镯（勤能补拙）"},{"q":"为什么崩铁列车组不敢来提瓦特？","a":"因为提瓦特有托马，托马撕小火车（托马斯小火车）"},{"q":"甘雨小时候不会游泳，为什么掉到水里没事？","a":"因为甘雨小时候胖胖的，肥而不溺（腻）"},{"q":"为什么阿贝多老师成绩这么好？","a":"因为他是贝多分（贝多芬）"},{"q":"甘雨吃什么水果会马上消失？","a":"杨梅（羊没）"},{"q":"为什么不能握闲云的手？","a":"因为那个是仙人掌！"},{"q":"璃月人为什么都靠右走？","a":"因为帝君保右（保佑）"},{"q":"为什么大家都喜欢买璃月的快递？","a":"因为璃月有帝君包邮（保佑）"},{"q":"为什么迪卢克老爷这么有钱？","a":"因为他是“挣亿人”（正义人）"},{"q":"魈宝吃什么可以跳得很高？","a":"仙跳强（墙）"},{"q":"行秋写的诗歌要交给谁送到出版社？","a":"给公子，因为诗要鸭运（押韵）"},{"q":"荒泷一斗给谁画肖像画会很难看？","a":"芙宁娜，因为这是鬼画芙（鬼画符）"},{"q":"为什么那维莱特滋水的时候不消耗体力？","a":"因为滋滋不倦（孜孜不倦）"},{"q":"为什么那维莱特天赋叠满会发光？","a":"因为他是那维light"},{"q":"班尼特为什么不敢去枫丹？","a":"因为枫丹有刺霉会（刺玫会）"},{"q":"赛诺打了提纳里一下，为什么赛诺受伤了？","a":"因为打到反射狐了（反射弧）"},{"q":"雷神睡觉的时候害怕哪个角色？","a":"吓沃雷（夏沃蕾）"},{"q":"为什么美露莘要经常洗脖子？","a":"因为蓝脖积泥（兰博基尼）"},{"q":"为什么重云和申鹤不能坐同一条船","a":"因为有姨的小船说翻就翻"},{"q":"可莉炸飞了骗骗花，为什么被琴团长抓起来了？","a":"因为这是“炸骗”行为！"},{"q":"哪个角色最不适合说冷笑话？","a":"魈宝，因为魈话不凉（消化不良）"},{"q":"为什么艾尔海森打牌老是输？","a":"因为他是大“输”记官（大书记官）"},{"q":"莫娜最害怕哪个任务？","a":"黄金梦乡，因为那是杀莫书（沙漠书）"},{"q":"为什么大家都不敢和魈宝握手？","a":"因为那是仙人掌"},{"q":"为什么锅巴选了香菱做主人？","a":"因为她们俩投缘（头圆）"},{"q":"为什么芙宁娜和仆人一起走路会突然趴下？","a":"因为这是仆芙前进（匍匐前进）"},{"q":"心海看到谁会躲起来？","a":"温迪，因为他喜欢摸鱼"},{"q":"璃月人为什么不用种树？","a":"因为有仙人来栽（哉）"},{"q":"迪卢克和凯亚谁的腿比较长？","a":"迪卢克腿长，因为他是火系，火腿长（火腿肠）"},{"q":"阿贝多画哪个角色一笔就能完成？","a":"魈宝，因为一笔勾魈（销）"},{"q":"为什么公子背字母表只能背到AB？","a":"因为公子踩到迟滞之水了！还在等CD！（CD：技能冷却）"},{"q":"妮露沾了水为什么会变硬","a":"因为变成水泥路了（水妮露）"},{"q":"璃月人晚上看到谁容易饿？","a":"魈宝，因为晚上看到魈就是看到夜魈（夜宵）"},{"q":"提纳里和赛诺出去吃饭，一般是谁来买单？","a":"赛诺，因为诺诺大方（落落大方）"},{"q":"为什么赛诺考试总是拿满分？","a":"因为赛诺擅长“审”题，所以题目把答案都招了！"},{"q":"提瓦特哪个角色最不孤独？","a":"卡维，他是建筑师，有游标卡尺，游标卡尺不估读（孤独）"},{"q":"觉得赛诺说冷笑话很冷怎么办？","a":"去墙角，那里有90度"},{"q":"空哥和甘雨去便利店，为什么空哥被打了，甘雨没事","a":"因为便利店24小时不打羊（打烊）"},{"q":"为什么提瓦特没有蚊子？","a":"因为水神没了，只剩六个神了，六神（花露水）可以驱蚊"},{"q":"为什么冰系角色不怕赛诺讲冷笑话？","a":"因为冰美式（没事）"},{"q":"从前有一只鹿，是公的，它跑了起来，越跑越快，最后它变成了高速公鹿（路）","a":null},{"q":"如果让荧妹“拍蒙”了派蒙，派蒙会变成什么？","a":"“荧击”食品"},{"q":"为什么说宵宫的爸爸也是花羽会的绒翼龙？","a":"因为宵宫爸爸“容易聋”"},{"q":"杜林的一天为什么非常长？","a":"因为度（杜）日如年"},{"q":"请问杜林的家叫什么？","a":"杜甫（府）"},{"q":"欧洛伦和奶奶组队，算不算孙子冰法","a":null},{"q":"丘丘人穿着行秋一样的衣服，简称行丘","a":null},{"q":"玛拉妮拉着妮露去悠悠度假村，简称“玛”拉“妮”","a":null},{"q":"沃雅妮莎的老师拦住了奥黛塔，简称雅师拦黛","a":null},{"q":"为什么菲林斯晚上经过丛林不怕被袭击？","a":"因为他本来就是“飞”“林”斯，直接就能飞过去"},{"q":"法尔伽捏住了菲林斯，简称法“捏”斯","a":null},{"q":"为什么我们还不知道愚人众的第十席是谁？","a":"因为第十席还在“实习”"},{"q":"为什么冰系角色不怕可莉扔的炸弹？","a":"因为“冰”不厌“炸”"},{"q":"为什么妮露跳完了花神之舞就会变得看着像个植物？","a":"因为花神之舞就是“化身植物”"},{"q":"白马仙人吃了水煮黑背鲈之后辣地呜呜流泪，简称“辣呜马”","a":null},{"q":"为什么欧洛伦当了爸爸的同时也会当哥哥？（提示：“哥哥”用韩语怎么说？）","a":"因为欧洛伦当了爸爸，简称“欧爸”（오빠）"},{"q":"为什么我一看见瑞希小姐就想笑呢？","a":"因为近“貘”者“嘿”"},{"q":"你知道为什么瑞希给病人治疗时会让他们躺在枕头上吗？","a":"因为她是心理“枕”疗师"}]}</script>
+<script>
+(function(){
+"use strict";
+try{
+
+/* ---------- 数据与基础表 ---------- */
+var RAW = JSON.parse(document.getElementById("gipool-data").textContent);
+var CHARS = RAW.chars, POOLS = RAW.pools;
+var VIS = {
+  VISION_OTHER:{cn:"其他",color:"var(--vis-other)",hex:"#9aa3b2"},
+  PYRO:{cn:"火",color:"var(--vis-pyro)",hex:"#ef7938"},
+  HYDRO:{cn:"水",color:"var(--vis-hydro)",hex:"#4cc2f1"},
+  ANEMO:{cn:"风",color:"var(--vis-anemo)",hex:"#33ccb3"},
+  ELECTRO:{cn:"雷",color:"var(--vis-electro)",hex:"#af8ec1"},
+  DENDRO:{cn:"草",color:"var(--vis-dendro)",hex:"#7cc813"},
+  CRYO:{cn:"冰",color:"var(--vis-cryo)",hex:"#9fd6e3"},
+  GEO:{cn:"岩",color:"var(--vis-geo)",hex:"#ffb52a"}
+};
+var VIS_ORDER = ["ANEMO","GEO","ELECTRO","DENDRO","HYDRO","PYRO","CRYO"]; // 与命令行菜单一致
+var FSD = 4294967295;
+var id2char = {}, idx2id = [];
+CHARS.forEach(function(c,i){ id2char[c.id]=c; idx2id[i]=c.id; });
+
+function roleInfo(a){
+  if(a===0)   return {type:"trv",label:"旅行者·空",colorable:false,canUp:false};
+  if(a===1)   return {type:"trv",label:"旅行者·荧",colorable:false,canUp:false};
+  if(a===2)   return {type:"collab",label:"联动角色",colorable:true,canUp:false};
+  if(a===256) return {type:"excl",label:"不可查询",colorable:false,canUp:false};
+  if(a===4)   return {type:"r4",label:"四星",colorable:true,canUp:true,star:4};
+  if(a===5)   return {type:"r5",label:"限定五星",colorable:true,canUp:true,star:5};
+  if((a&3)===3){
+    var mj=(a>>9)&0xFF, mi=(a>>5)&0xF, hf=(a>>3)&3;
+    return {type:"perm",label:"常驻五星",colorable:true,canUp:true,star:5,permVer:(mj===0&&mi===0&&hf===0)?"开服常驻":(mj+"."+mi+"."+hf+" 加入常驻")};
+  }
+  return {type:"unk",label:"未知",colorable:false,canUp:false};
+}
+CHARS.forEach(function(c){ c.role = roleInfo(c.attrib); });
+
+function poolEndHour(half){ var h=half%10; if(h===1)return 18; if(h===2)return 15; if(h===3)return 0; return null; }
+function poolStart(p){ var h=poolEndHour(p.half); return new Date(p.sy,p.sm-1,p.sd,h===null?18:h,0,0); }
+function poolEnd(p){ var h=poolEndHour(p.half); if(h===null) return new Date(p.ey,p.em-1,p.ed,18,0,0); return new Date(p.ey,p.em-1,p.ed,h,0,0); }
+function daysSinceEnd(p){
+  var diff=(Date.now()-poolEnd(p).getTime())/86400000;
+  if(diff>0) return Math.ceil(diff);
+  if(diff<0) return Math.floor(diff);
+  return 0;
+}
+function poolPhase(p){
+  var s=poolStart(p).getTime(), e=poolEnd(p).getTime(), n=Date.now();
+  if(n>=s&&n<=e) return "live";
+  return n<s ? "future" : "past";
+}
+function verStr(p){ return p.major+"."+p.minor+"."+(p.half>=10?(p.half===11?"上":"下"):p.half); }
+function isMixed(p){ return p.half>=10; }
+function fmtD(y,m,d){ return y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0"); }
+function esc(s){ return String(s).replace(/[&<>"']/g,function(m){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m];}); }
+
+/* 每个角色的 UP 记录 */
+var upHist = {};
+CHARS.forEach(function(c){ if(c.role.canUp) upHist[c.id]=[]; });
+POOLS.forEach(function(p,pi){
+  p.up5.forEach(function(id){ if(id!==null&&id!==0&&upHist[id]) upHist[id].push({pool:p,pi:pi,star:5}); });
+  p.up4.forEach(function(id){ if(id!==null&&id!==0&&upHist[id]) upHist[id].push({pool:p,pi:pi,star:4}); });
+});
+Object.keys(upHist).forEach(function(id){
+  upHist[id].sort(function(a,b){ return a.pi-b.pi; });
+});
+function lastUp(id){
+  var h=upHist[id]; if(!h||!h.length) return null;
+  return h[h.length-1];
+}
+
+/* ---------- 头部状态与统计 ---------- */
+var activePools = POOLS.filter(function(p){return poolPhase(p)==="live";});
+var futurePools = POOLS.filter(function(p){return poolPhase(p)==="future";});
+var nowState="", todayStr="";
+try{
+  var nowD=new Date();
+  todayStr = nowD.getFullYear()+"-"+String(nowD.getMonth()+1).padStart(2,"0")+"-"+String(nowD.getDate()).padStart(2,"0");
+}catch(e){}
+if(activePools.length){
+  var p0=activePools[0];
+  var left=Math.ceil((poolEnd(p0).getTime()-Date.now())/86400000);
+  nowState="ver "+verStr(p0)+" 进行中 · "+(left>0?("剩约 "+left+" 天"):"今日结束");
+}else if(futurePools.length){
+  var f0=futurePools[0];
+  var wait=Math.max(1,Math.ceil((poolStart(f0).getTime()-Date.now())/86400000));
+  nowState="间歇期 · ver "+verStr(f0)+" 约 "+wait+" 天后开启";
+}else{ nowState="数据暂无进行中的卡池"; }
+document.getElementById("poolNow").textContent=nowState;
+document.getElementById("todayLabel").textContent="今天 "+todayStr;
+document.getElementById("stChars").textContent=CHARS.filter(function(c){return c.attrib!==256;}).length;
+document.getElementById("stPools").textContent=POOLS.length;
+document.getElementById("stVer").textContent="1.0 – "+POOLS[POOLS.length-1].major+"."+POOLS[POOLS.length-1].minor;
+document.getElementById("stEnd").textContent=fmtD(POOLS[POOLS.length-1].ey,POOLS[POOLS.length-1].em,POOLS[POOLS.length-1].ed);
+
+/* ---------- Tab 切换 ---------- */
+var tabIds=["pools","rerun","chars","jokes"];
+function showTab(name){
+  tabIds.forEach(function(t){
+    document.getElementById("panel-"+t).classList.toggle("active",t===name);
+    document.getElementById("panel-"+t).hidden=(t!==name);
+    document.getElementById("tab-"+t).setAttribute("aria-selected",t===name?"true":"false");
+  });
+}
+tabIds.forEach(function(t,i){
+  document.getElementById("tab-"+t).addEventListener("click",function(){ showTab(t); });
+});
+document.addEventListener("keydown",function(e){
+  if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  var n=parseInt(e.key,10);
+  if(n>=1&&n<=4) showTab(tabIds[n-1]);
+});
+
+/* ---------- 角色名（可点击跳转详情） ---------- */
+function charBtnHTML(id,cls){
+  var c=id2char[id];
+  if(!c) return "";
+  var v=VIS[c.vision]||VIS.VISION_OTHER;
+  return '<button type="button" class="cname '+(cls||"")+'" data-char="'+c.id+'">'
+    +'<span class="vdot" style="--vc:'+v.color+'"></span>'+esc(c.cn)+"</button>";
+}
+document.addEventListener("click",function(e){
+  var t=e.target.closest?e.target.closest("[data-char]"):null;
+  if(t){ openChar(parseInt(t.getAttribute("data-char"),10)); }
+});
+
+/* ---------- 面板1：卡池总览 ---------- */
+var verSel=document.getElementById("verSel"), typeSel=document.getElementById("typeSel"), liveOnly=document.getElementById("liveOnly");
+var verKeys=[];
+POOLS.forEach(function(p){ var k=p.major+"."+p.minor; if(verKeys.indexOf(k)<0) verKeys.push(k); });
+verKeys.slice().reverse().forEach(function(k){
+  var o=document.createElement("option"); o.value=k; o.textContent="ver "+k; verSel.appendChild(o);
+});
+function renderPools(){
+  var box=document.getElementById("poolList");
+  var vSel=verSel.value, tSel=typeSel.value, onlyLive=liveOnly.checked;
+  var groups={};
+  POOLS.forEach(function(p){ var k=p.major+"."+p.minor; (groups[k]=groups[k]||[]).push(p); });
+  var html="";
+  verKeys.forEach(function(k){
+    if(vSel!=="all"&&vSel!==k) return;
+    var list=groups[k].filter(function(p){
+      if(onlyLive&&poolPhase(p)!=="live") return false;
+      if(tSel==="char"&&isMixed(p)) return false;
+      if(tSel==="mixed"&&!isMixed(p)) return false;
+      return true;
+    });
+    if(!list.length) return;
+    var openAttr=(vSel!=="all"||verKeys.indexOf(k)>=verKeys.length-2)?" open":"";
+    var d0=list[0], dn=list[list.length-1];
+    html+='<details class="ver"'+openAttr+'>'
+      +'<summary><span class="caret">▶</span><span class="vtag">ver '+esc(k)+'</span>'
+      +'<span class="vrange">'+fmtD(d0.sy,d0.sm,d0.sd)+" ~ "+fmtD(dn.ey,dn.em,dn.ed)+'</span>'
+      +'<span class="vcount">'+list.length+" 期</span></summary>";
+    list.forEach(function(p){
+      var phase=poolPhase(p), mixed=isMixed(p);
+      var five=p.up5.filter(function(id){return id!==null&&id!==0&&id2char[id];});
+      var four=p.up4.filter(function(id){return id!==null&&id!==0&&id2char[id];});
+      var halfName=p.half>=10?"集录祈愿":(p.half===1?"上半":p.half===2?"下半":"复刻加场");
+      var charsHtml=five.map(function(id){return charBtnHTML(id);}).join(" ");
+      if(four.length){
+        charsHtml+='<span style="width:100%;font-size:12px;color:var(--ink-3)">四星陪跑：</span>'
+          +four.map(function(id){return charBtnHTML(id,"c4");}).join(" ");
+      }
+      if(p.up4.indexOf(null)>=0||(p.up4.length===1&&p.up4[0]===null)){
+        charsHtml+='<span class="fsd">四星角色暂未公布（FSD 占位）</span>';
+      }
+      html+='<div class="poolrow'+(p.half%10===2?" half2":"")+(mixed?" mixed":"")+(phase==="live"?" live":"")+(phase==="future"?" future":"")+'">'
+        +'<span class="ptag">'+verStr(p)+'<span class="halfname">'+halfName+(phase==="live"?"":"")+'</span></span>'
+        +'<span class="pdate">'+fmtD(p.sy,p.sm,p.sd)+'<br><small>~ '+fmtD(p.ey,p.em,p.ed)+'</small></span>'
+        +'<span class="pchars">'+charsHtml+'</span></div>';
+    });
+    html+="</details>";
+  });
+  box.innerHTML=html||'<p class="emptymsg">当前筛选条件下没有卡池。</p>';
+}
+verSel.addEventListener("change",renderPools);
+typeSel.addEventListener("change",renderPools);
+liveOnly.addEventListener("change",renderPools);
+
+/* ---------- 面板2：复刻冷却 ---------- */
+var rkStar="five", rkSort="desc";
+function renderRank(){
+  var list=CHARS.filter(function(c){
+    if(c.attrib===256) return false;
+    if(rkStar==="five") return c.attrib===5;
+    return c.attrib===4;
+  }).map(function(c){
+    var lu=lastUp(c.id);
+    return {c:c, days: lu?daysSinceEnd(lu.pool):null, lu:lu};
+  }).filter(function(r){ return r.days!==null; });
+  list.sort(function(a,b){ return rkSort==="desc"? b.days-a.days : a.days-b.days; });
+  var max=1;
+  list.forEach(function(r){ if(r.days>max) max=r.days; });
+  var html="";
+  list.forEach(function(r,i){
+    var v=VIS[r.c.vision]||VIS.VISION_OTHER;
+    var live=r.days<0;
+    var bar=Math.max(2,Math.round(Math.min(r.days,max)/max*100));
+    html+='<div class="rankrow'+(i<3&&rkSort==="desc"?" top"+(i+1):"")+(live?" ups":"")+'" style="--vc:'+v.color+'">'
+      +'<span class="pos">'+(i+1)+"</span>"
+      +'<span class="rname"><button type="button" class="cname" data-char="'+r.c.id+'" style="color:inherit"><span class="vdot" style="--vc:'+v.color+'"></span>'+esc(r.c.cn)+'</button><span class="entag">'+esc(r.c.en)+"</span></span>"
+      +'<span class="rdays">'+(live?("UP中 "+r.days):r.days)+"<small>"+(live?"当前卡池":"天未复刻")+"</small></span>"
+      +'<span class="rbar" aria-hidden="true"><i style="width:'+(live?100:bar)+'%"></i></span>'
+      +'<span class="rlast">'+(r.lu?("ver "+verStr(r.lu.pool)):"—")+"</span></div>";
+  });
+  document.getElementById("rankList").innerHTML=html||'<p class="emptymsg">暂无可排序的角色。</p>';
+  var perms=CHARS.filter(function(c){ return (c.attrib&3)===3; });
+  document.getElementById("permNote").innerHTML=perms.length
+    ? "<b>已进入常驻祈愿、不参与限定 UP 排行的五星：</b>"+perms.map(function(c){
+        var v=VIS[c.vision]||VIS.VISION_OTHER;
+        return '<button type="button" class="cname" data-char="'+c.id+'" style="font-size:13px"><span class="vdot" style="--vc:'+v.color+'"></span>'+esc(c.cn)+"</button>";
+      }).join("、")+"。常驻池角色随时可能歪出，冷却天数参考意义有限；点击名字仍可查看 TA 曾有过的 UP 历史。"
+    : "";
+}
+document.getElementById("rkFive").addEventListener("click",function(){rkStar="five";this.classList.add("on");document.getElementById("rkFour").classList.remove("on");renderRank();});
+document.getElementById("rkFour").addEventListener("click",function(){rkStar="four";this.classList.add("on");document.getElementById("rkFive").classList.remove("on");renderRank();});
+document.getElementById("rkSort").addEventListener("change",function(){rkSort=this.value;renderRank();});
+
+/* ---------- 面板3：角色查询 ---------- */
+var F={q:"",vision:null,cnLen:null,enLen:null};
+var visBox=document.getElementById("visionChips");
+VIS_ORDER.forEach(function(k){
+  var b=document.createElement("button");
+  b.type="button";b.className="chip";
+  b.innerHTML='<span class="visdot" style="background:'+(VIS[k].color)+'"></span>'+VIS[k].cn+"元素";
+  b.setAttribute("aria-pressed","false");
+  b.addEventListener("click",function(){
+    F.vision=(F.vision===k)?null:k;
+    visBox.querySelectorAll(".chip").forEach(function(x){x.classList.remove("on");x.setAttribute("aria-pressed","false");});
+    if(F.vision===k){b.classList.add("on");b.setAttribute("aria-pressed","true");}
+    renderChars();
+  });
+  visBox.appendChild(b);
+});
+function lenChips(boxId,vals,cur,apply){
+  var box=document.getElementById(boxId);
+  vals.forEach(function(v){
+    var b=document.createElement("button");
+    b.type="button";b.className="chip";b.textContent=v;
+    b.addEventListener("click",function(){
+      F[cur]=(F[cur]===v)?null:v;
+      box.querySelectorAll(".chip").forEach(function(x){x.classList.remove("on");});
+      if(F[cur]===v)b.classList.add("on");
+      renderChars();
+    });
+    box.appendChild(b);
+  });
+}
+var cnLens={},enLens={};
+CHARS.forEach(function(c){
+  if(c.attrib===256)return;
+  cnLens[c.cn.length]=1; enLens[c.en.length]=1;
+});
+lenChips("cnLenChips",Object.keys(cnLens).map(Number).sort(function(a,b){return a-b;}),"cnLen");
+lenChips("enLenChips",Object.keys(enLens).map(Number).sort(function(a,b){return a-b;}),"enLen");
+document.getElementById("qSearch").addEventListener("input",function(){F.q=this.value.trim().toLowerCase();renderChars();});
+document.getElementById("clearAll").addEventListener("click",function(){
+  F={q:"",vision:null,cnLen:null,enLen:null};
+  document.getElementById("qSearch").value="";
+  document.getElementById("qId").value="";
+  document.querySelectorAll("#visionChips .chip,#cnLenChips .chip,#enLenChips .chip").forEach(function(x){x.classList.remove("on");});
+  renderChars();
+});
+document.getElementById("goId").addEventListener("click",function(){
+  var v=parseInt(document.getElementById("qId").value,10);
+  if(isNaN(v)||v<0||v>=CHARS.length||CHARS[v].attrib===256){
+    document.getElementById("qId").value="";
+    return;
+  }
+  openChar(CHARS[v].id);
+});
+document.getElementById("qId").addEventListener("keydown",function(e){ if(e.key==="Enter"){e.preventDefault();document.getElementById("goId").click();} });
+
+function renderChars(){
+  var grid=document.getElementById("charGrid");
+  var list=CHARS.filter(function(c){
+    if(c.attrib===256) return false;
+    if(F.vision&&c.vision!==F.vision) return false;
+    if(F.cnLen!==null&&c.cn.length!==F.cnLen) return false;
+    if(F.enLen!==null&&c.en.length!==F.enLen) return false;
+    if(F.q){
+      var hit=c.cn.toLowerCase().indexOf(F.q)>=0||c.en.toLowerCase().indexOf(F.q)>=0;
+      if(!hit) return false;
+    }
+    return true;
+  });
+  document.getElementById("charEmpty").hidden=!!list.length;
+  grid.innerHTML=list.map(function(c){
+    var v=VIS[c.vision]||VIS.VISION_OTHER;
+    var n=(upHist[c.id]||[]).length;
+    var star=c.role.star===5?'<span class="badge r5">五星</span>':c.role.star===4?'<span class="badge r4">四星</span>':'<span class="badge '+(c.role.type==="collab"?"collab":"trv")+'">'+esc(c.role.label)+"</span>";
+    var perm=(c.role.type==="perm")?'<span class="badge perm">'+esc(c.role.permVer)+"</span>":"";
+    var visBadge='<span class="badge vis" style="background:'+v.color+'">'+v.cn+"</span>";
+    return '<button type="button" class="ccard" data-char="'+c.id+'">'
+      +'<span class="cid">#'+c.id+"</span>"
+      +'<div class="cn">'+esc(c.cn)+"</div>"
+      +'<div class="cen">'+esc(c.en)+"</div>"
+      +'<div class="cmeta">'+visBadge+star+perm
+      +(c.role.canUp?'<span class="badge">UP '+n+" 次</span>":"")+"</div></button>";
+  }).join("");
+}
+
+/* ---------- 角色详情弹窗 ---------- */
+var dlg=document.getElementById("charDlg");
+function openChar(id){
+  var c=id2char[id];
+  if(!c) return;
+  var v=VIS[c.vision]||VIS.VISION_OTHER;
+  document.getElementById("dlgTitle").innerHTML='<span class="vdot" style="--vc:'+v.color+'"></span>'+esc(c.cn);
+  document.getElementById("dlgSub").textContent="#"+c.id+" · "+c.en+" · "+v.cn+"元素 · "+c.role.label+(c.role.permVer?("（"+c.role.permVer+"）"):"");
+  var body=document.getElementById("dlgBody");
+  var hist=upHist[c.id]||[];
+  var html="";
+  if(c.role.canUp&&hist.length){
+    var lu=hist[hist.length-1];
+    var days=daysSinceEnd(lu.pool);
+    var dayTxt=days<0?("正在 UP 中（本期 "+(-days)+" 天后结束）"):(days+" 天未复刻");
+    html+='<div class="dstats">'
+      +'<div class="dstat"><b>'+hist.length+'</b><span>UP 次数</span></div>'
+      +'<div class="dstat"><b>'+dayTxt+'</b><span>按卡池结束时刻实时计算</span></div>'
+      +'<div class="dstat"><b>'+(hist[0]?("ver "+verStr(hist[0].pool)):"—")+'</b><span>首次 UP</span></div>'
+      +"</div>";
+    html+='<div class="group-label">UP 历史（共 '+hist.length+' 期）</div><ul class="uplist">';
+    hist.slice().reverse().forEach(function(h){
+      var p=h.pool;
+      var mates5=p.up5.filter(function(x){return x!==null&&x!==0&&x!==id&&id2char[x];});
+      var mates4=p.up4.filter(function(x){return x!==null&&x!==0&&id2char[x];});
+      var mateTxt=[];
+      if(mates5.length) mateTxt.push("同池五星："+mates5.map(function(x){return id2char[x].cn;}).join("、"));
+      if(mates4.length) mateTxt.push("四星陪跑："+mates4.map(function(x){return id2char[x].cn;}).join("、"));
+      html+='<li style="--vc:'+v.color+'">'
+        +'<span class="uver">ver '+verStr(p)+"</span>"
+        +'<span class="udate">'+fmtD(p.sy,p.sm,p.sd)+" ~ "+fmtD(p.ey,p.em,p.ed)+"</span>"
+        +(poolPhase(p)==="live"?'<span class="note-live">进行中</span>':"")
+        +(mateTxt.length?'<span class="umates">'+mateTxt.map(function(t){return "<b>"+esc(t)+"</b>";}).join("　")+"</span>":"")
+        +"</li>";
+    });
+    html+="</ul>";
+  }else if(c.role.canUp){
+    html+='<p class="noups">该角色还没有 UP 记录。</p>';
+  }else if(c.role.type==="trv"){
+    html+='<p class="noups">旅行者是初始角色，不参与限定祈愿 UP。</p>';
+  }else if(c.role.type==="collab"){
+    html+='<p class="noups">联动赠送角色，不参与限定祈愿 UP。</p>';
+  }else{
+    html+='<p class="noups">该角色不参与卡池记录。</p>';
+  }
+  body.innerHTML=html;
+  if(typeof dlg.showModal==="function"){ dlg.showModal(); } else { dlg.setAttribute("open",""); }
+}
+function closeDlg(){ if(dlg.open) dlg.close(); }
+document.getElementById("dlgClose").addEventListener("click",closeDlg);
+dlg.addEventListener("click",function(e){ if(e.target===dlg) closeDlg(); });
+document.addEventListener("keydown",function(e){ if(e.key==="Escape"&&dlg.open) closeDlg(); });
+
+/* ---------- 面板4：赛诺冷笑话 ---------- */
+var JOKES=RAW.jokes||[];
+var order=[],jokeIdx=-1,shownCount=0;
+function shuffle(){
+  order=JOKES.map(function(_,i){return i;});
+  for(var i=order.length-1;i>0;i--){
+    var j=Math.floor(Math.random()*(i+1)),t=order[i];order[i]=order[j];order[j]=t;
+  }
+  jokeIdx=-1;
+}
+function nextJoke(){
+  if(!JOKES.length) return;
+  if(jokeIdx+1>=order.length) shuffle();
+  jokeIdx++;
+  var j=JOKES[order[jokeIdx]];
+  shownCount++;
+  document.getElementById("jokeQ").textContent=j.q;
+  document.getElementById("jokeAns").textContent=j.a||"（这条没有答案，赛诺说到这儿就走了）";
+  var ja=document.getElementById("jokeA");
+  ja.classList.add("hidden-ans");ja.classList.remove("shown");
+  document.getElementById("jokeCount").textContent="第 "+shownCount+" 抽 · 笑话库共 "+JOKES.length+" 条 · 本轮已抽 "+(jokeIdx+1)+"/"+order.length;
+}
+document.getElementById("nextJoke").addEventListener("click",nextJoke);
+var jaEl=document.getElementById("jokeA");
+jaEl.addEventListener("click",function(){jaEl.classList.remove("hidden-ans");jaEl.classList.add("shown");});
+jaEl.addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){e.preventDefault();jaEl.click();} });
+
+/* ---------- 初始化渲染 ---------- */
+renderPools();
+renderRank();
+renderChars();
+shuffle();
+nextJoke();
+
+}catch(err){
+  /* 脚本失败时保证静态内容可读 */
+  var fb=document.getElementById("statline");
+  if(fb) fb.insertAdjacentHTML("beforeend","<span>交互渲染出现异常，静态说明仍可阅读。</span>");
+}
+})();
+</script>
+</body>
+</html>
