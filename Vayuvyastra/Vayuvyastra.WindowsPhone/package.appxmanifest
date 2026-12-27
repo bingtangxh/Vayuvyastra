@@ -1,6 +1,6 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Package xmlns="http://schemas.microsoft.com/appx/2010/manifest" xmlns:m2="http://schemas.microsoft.com/appx/2013/manifest" xmlns:m3="http://schemas.microsoft.com/appx/2014/manifest" xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest">
-  <Identity Name="BingtangXH.Vayuvyastra.WindowsPhone" Version="0.6.0.6" Publisher="CN=ninei" />
+  <Identity Name="BingtangXH.Vayuvyastra.WindowsPhone" Version="0.6.0.7" Publisher="CN=ninei" />
   <mp:PhoneIdentity PhoneProductId="6786d4fe-b02c-4301-b186-fd1a23cc4db1" PhonePublisherId="00000000-0000-0000-0000-000000000000" />
   <Properties>
     <DisplayName>Vayuvyastra.WindowsPhone</DisplayName>

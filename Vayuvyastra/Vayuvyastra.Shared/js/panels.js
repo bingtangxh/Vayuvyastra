@@ -92,10 +92,10 @@
                 card.appendChild(node("h3", poolTitle(p)));
                 card.appendChild(node("p", phaseText(p) + " · " + dates(p), "panel-note"));
                 [p.up5, p.up4].forEach(function (ids, index) {
-                    var row = node("div", undefined, "up-characters"); row.appendChild(node("span", index ? "四星：" : "五星："));
+                    var row = node("div", undefined, index ? "up-characters up-characters-4" : "up-characters up-characters-5");
                     var count = 0;
                     ids.forEach(function (id) {
-                        if (id === null) { row.appendChild(node("span", "待公布")); count++; }
+                        if (id === null) { row.appendChild(node("span", "四星角色待公布")); count++; }
                         else if (id !== 0 && model.byId[id]) { row.appendChild(characterButton(root, model, id)); count++; }
                     });
                     if (count) { card.appendChild(row); }

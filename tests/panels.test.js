@@ -85,6 +85,15 @@ let p = panel(1);
 assert.equal(p.get("pool-version").value, "7");
 assert.deepEqual(p.get("pool-version").children.map(option => option.textContent), ["7.x", "6.x", "5.x", "4.x", "3.x", "2.x", "1.x"]);
 assert.equal(p.root.querySelectorAll(".data-card").length, Math.min(12, data.pools.filter(p => p.major === 7).length));
+const firstPoolCard = p.root.querySelector(".data-card");
+assert(firstPoolCard.querySelector(".up-characters-5"));
+assert(firstPoolCard.querySelector(".up-characters-4"));
+assert(firstPoolCard.querySelector(".up-characters-4").textContent.includes("四星角色待公布"));
+assert(!firstPoolCard.textContent.includes("五星："));
+assert(!firstPoolCard.textContent.includes("四星："));
+firstPoolCard.querySelector(".character-link").fire("click");
+assert(p.root.querySelector(".character-detail").textContent.includes("四星角色待公布"));
+p.root.querySelector(".character-detail").querySelector("button").fire("click");
 p.get("pool-version").value = "6"; p.get("pool-version").fire("change");
 while (!p.root.querySelector(".load-more").hidden) { p.root.querySelector(".load-more").fire("click"); }
 assert.equal(p.root.querySelectorAll(".data-card").length, data.pools.filter(p => p.major === 6).length);
