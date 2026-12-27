@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
     <MSBuildAllProjects>$(MSBuildAllProjects);$(MSBuildThisFileFullPath)</MSBuildAllProjects>
@@ -23,6 +23,7 @@
     <Content Include="$(MSBuildThisFileDirectory)pages\hub\section1Page.js" />
     <Content Include="$(MSBuildThisFileDirectory)pages\hub\section2Page.html" />
     <Content Include="$(MSBuildThisFileDirectory)pages\hub\section2Page.js" />
+    <Content Include="$(MSBuildThisFileDirectory)pages\hub\section3Page.html" />
     <Content Include="$(MSBuildThisFileDirectory)pages\hub\section3Page.js" />
     <Content Include="$(MSBuildThisFileDirectory)pages\hub\section4Page.html" />
     <Content Include="$(MSBuildThisFileDirectory)pages\hub\section4Page.js" />

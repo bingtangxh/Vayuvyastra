@@ -15,7 +15,7 @@
     function empty(target, message) { target.appendChild(node("p", message, "empty-state")); }
     function dates(p) { return Q.dateText(p.sy, p.sm, p.sd) + " ～ " + Q.dateText(p.ey, p.em, p.ed); }
     function phaseText(p) { return { future: "即将开放", live: "进行中", past: "已结束" }[Q.phase(p, Date.now())]; }
-    function poolTitle(p) { return "版本 " + Q.version(p) + " · " + (p.half >= 10 ? "集录祈愿" : p.half === 1 ? "上半" : p.half === 2 ? "下半" : "加场"); }
+    function poolTitle(p) { return "版本 " + Q.version(p) + " · " + (p.half >= 10 ? "集录/溯光祈愿" : p.half === 1 ? "上半" : p.half === 2 ? "下半" : "加场"); }
     function begin(root) {
         var data = Gipool.Data.current;
         if (!data) {
@@ -78,7 +78,7 @@
         var version = select(root, "pool-version"), type = select(root, "pool-type"), live = select(root, "pool-live"), result = select(root, "pool-list");
         options(version, model.majorVersions.map(function (major) { return [String(major), major + ".x"]; }));
         if (model.majorVersions.length) { version.value = String(model.majorVersions[0]); }
-        options(type, [["", "全部祈愿"], ["char", "角色活动祈愿"], ["mixed", "集录祈愿"]]);
+        options(type, [["", "全部祈愿"], ["char", "角色活动祈愿"], ["mixed", "集录/溯光祈愿"]]);
         function render() {
             var list = model.pools(version.value, type.value, live.checked, Date.now());
             Gipool.UIWork.list(root, result, list, function (p) {

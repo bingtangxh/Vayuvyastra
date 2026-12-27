@@ -33,7 +33,10 @@
             status.className = "data-status";
             status.setAttribute("role", "status");
             status.textContent = "正在读取预置数据…";
-            element.querySelector(".titlearea").appendChild(status);
+            // Desktop's single-line ellipsis heading clips a second text line.
+            var statusHost = WinJS.Utilities.isPhone
+                ? element.querySelector(".titlearea") : element.querySelector("header");
+            statusHost.appendChild(status);
             Gipool.Data.loadPackaged().then(function (data) {
                 status.textContent = "预置数据：" + data.chars.length + " 个角色条目 · " + data.pools.length + " 期卡池 · " + data.jokes.length + " 条冷笑话";
             }, function () { status.textContent = "预置数据读取失败，请重新启动应用重试"; });

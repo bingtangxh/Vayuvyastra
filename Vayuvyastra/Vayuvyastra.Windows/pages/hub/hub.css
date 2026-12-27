@@ -1,6 +1,31 @@
-.hubpage header[role=banner] { position: relative; z-index: 2; }
+.hubpage.fragment { -ms-grid-rows: 120px 1fr; }
+.hubpage header[role=banner] {
+    position: relative;
+    z-index: 2;
+    -ms-grid-rows: 72px 32px;
+}
+.hubpage header[role=banner] .titlearea {
+    -ms-grid-row: 1;
+    margin: 16px 20px 0 0;
+    -ms-grid-row-align: start;
+}
+.hubpage header[role=banner] .win-navigation-backbutton { margin-top: 36px; }
+.hubpage header[role=banner] .data-status {
+    -ms-grid-column: 3;
+    -ms-grid-row: 2;
+    -ms-grid-row-align: start;
+    margin: 25px 20px 0 0;
+    padding: 2px 0 4px;
+    height: auto;
+    min-height: 20px;
+    line-height: 20px;
+    white-space: normal;
+    overflow: visible;
+}
 .hubpage section[role=main] { -ms-grid-row: 2; min-height: 0; }
-.hubpage .hub { height: 100%; }
+.hubpage .hub { height: 100%; margin-top: 0; padding-top: 0; }
+.hubpage .hub .win-hub-viewport { padding-top: 0; }
+.hubpage .hub .win-hub-section-header { margin-top: 0; }
 .hubpage .hub .win-hub-surface { height: 100%; }
 .hubpage .hub .section { width: 420px; }
 .hubpage .hub .section3 { width: 460px; }
