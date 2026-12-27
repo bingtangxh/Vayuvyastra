@@ -1,2 +1,2 @@
 # Vayuvyastra
-Not defined yet. Only a placeholder for Xi'an Metro Line 3 and Cyno
+Query Genshin Impact wish pool info on Universal Windows 8.1 Platform
