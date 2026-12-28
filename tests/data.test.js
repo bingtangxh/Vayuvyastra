@@ -55,6 +55,14 @@ assert.equal(small.jokes[1].q, ")");
 assert.equal(small.chars[0].id, 364); // ID is not an array index.
 assert.equal(small.pools[0].sm, 8);
 assert.equal(small.pools[0].up4[0], null);
+for (const half of ["20", "MIXED_POOL_PREVIEW"]) {
+    const previewText = fixture.replace("7,3,1,2026,08,01,2026,08,31", "7,3," + half + ",0,0,0,0,0,0");
+    const previewData = parse(previewText);
+    assert.equal(previewData.pools[0].half, 20);
+    assert.equal(previewData.pools[0].sy, 0);
+    assert.equal(JSON.parse(JSON.stringify(previewData)).pools[0].half, 20);
+}
+assert.throws(() => parse(fixture.replace("2026,08,01,2026,08,31", "0,0,0,0,0,0")), /gipldata\.c:/);
 const bad = [
     fixture.replace("Label CHARMAP_END;", ""),
     fixture + "Label CHARMAP_START;",

@@ -9,13 +9,13 @@
     <div class="gipool-panel section1page">
 <p class="panel-description">按版本查看每一期祈愿的 UP 角色与开放日期。点击角色可查看 UP 历史。进行状态按设备本地时间估算。</p>
 <div class="query-controls">
-    <label for="pool-version">大版本<select id="pool-version" disabled></select></label>
-    <fieldset class="query-radio-group"><legend>祈愿类型</legend>
+    <label class="check-control"><input id="pool-live" type="checkbox" disabled />仅查看进行中的卡池</label>
+    <label class="pool-filter" for="pool-version">大版本<select id="pool-version" disabled></select></label>
+    <fieldset class="query-radio-group pool-filter"><legend>祈愿类型</legend>
         <label class="radio-option"><input type="radio" name="pool-type" value="" checked disabled />全部祈愿</label>
         <label class="radio-option"><input type="radio" name="pool-type" value="char" disabled />角色活动祈愿</label>
         <label class="radio-option"><input type="radio" name="pool-type" value="mixed" disabled />集录/溯光祈愿</label>
     </fieldset>
-    <label class="check-control"><input id="pool-live" type="checkbox" disabled />仅看进行中的卡池</label>
 </div>
 <div id="pool-list" class="result-region" aria-live="polite">
     <div class="empty-state"><h3>暂无卡池数据</h3><p>载入数据后，这里将显示版本、UP 角色及卡池起止日期。</p></div>

@@ -2,7 +2,7 @@
     "use strict";
 
     // This reads the data-file grammar, never executes C or JavaScript from it.
-    var constants = { UINT_MAX: 4294967295, FSD: 4294967295, ROLE_TYPE_EXCLUDED: 256 };
+    var constants = { UINT_MAX: 4294967295, FSD: 4294967295, ROLE_TYPE_EXCLUDED: 256, MIXED_POOL_PREVIEW: 20 };
     var visions = ["VISION_OTHER", "PYRO", "HYDRO", "ANEMO", "ELECTRO", "DENDRO", "CRYO", "GEO"];
 
     function fail(message) { throw new Error("gipldata.c: " + message); }
@@ -173,7 +173,11 @@
                 });
             }
             integer(row[3], 0, 255); integer(row[4], 0, 255); integer(row[5], 1, 255);
-            if (date(row[6], row[7], row[8]) > date(row[9], row[10], row[11])) { fail("pool ends before it starts"); }
+            if (row[5] === constants.MIXED_POOL_PREVIEW) {
+                // Preview dates may be zero placeholders; they have no calendar meaning yet.
+                integer(row[6], 0, 65535); integer(row[9], 0, 65535);
+                [7, 8, 10, 11].forEach(function (i) { integer(row[i], 0, 255); });
+            } else if (date(row[6], row[7], row[8]) > date(row[9], row[10], row[11])) { fail("pool ends before it starts"); }
             var key = row.slice(3, 6).join(".");
             if (poolKeys[key]) { fail("duplicate pool " + key); }
             poolKeys[key] = true;

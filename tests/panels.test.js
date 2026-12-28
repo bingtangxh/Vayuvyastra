@@ -33,7 +33,9 @@ assert.equal(model.chars.length, 128);
 assert.equal(model.byId[-3], undefined);
 assert.equal(model.byId[4294967295], undefined);
 assert.equal(model.findCharacters(" VENTI ", "ANEMO", "", "")[0].id, 21);
-assert.equal(model.findCharacters("", "", "", "").length, 0);
+assert.deepEqual(Array.from(model.findCharacters("", "", "", ""), c => c.id), [127, 126, 125, 124, 123, 122]);
+const filteredCharacters = model.findCharacters("", "ANEMO", "", "");
+assert(filteredCharacters.every((c, i) => i === 0 || c.id < filteredCharacters[i - 1].id));
 assert.equal(model.findCharacters("温迪", "", "2", "5")[0].id, 21);
 assert.equal(model.findCharacters(" VENTI ", "", "", "")[0].id, 21);
 assert.equal(model.findCharacters("温迪", "", "", "")[0].id, 21);
@@ -68,6 +70,34 @@ assert.equal(sparse.rank("5", false, fixedNow)[0].pool.major, 1);
 assert.equal(sparse.history[364][0].major, 9);
 assert.equal(Q.phase(future, Q.start(future)), "live");
 assert.equal(Q.phase(future, Q.end(future) + 1), "past");
+function datedPool(major, startDay, endDay, up4, half = 1) {
+    return { up5: [21], up4, major, minor: 8, half, sy: 2026, sm: 12, sd: startDay, ey: 2026, em: 12, ed: endDay };
+}
+function currentModel(pools) { return Q.create({ chars: data.chars, pools, jokes: [] }); }
+const ended = datedPool(7, 1, 10, [7]);
+const active = datedPool(7, 20, 30, [7]);
+const mixedActive = datedPool(7, 21, 30, [0], 11);
+const announced = datedPool(8, 29, 31, [null]);
+let current = currentModel([ended, active, mixedActive, announced]).currentPools(fixedNow);
+assert.deepEqual(Array.from(current.pools), [mixedActive, active]);
+assert.equal(current.clockMayBeEarly, false);
+assert.equal(current.futureCount, 1);
+assert.equal(current.publishedFutureCount, 0);
+assert.equal(currentModel([ended, datedPool(7, 20, 30, [null])]).currentPools(fixedNow).pools.length, 0);
+// At most one published future and four total future pools are allowed.
+const preview = [28, 29, 30, 31].map((d, i) => datedPool(8, d, 31, i === 0 ? [7] : [null]));
+assert.equal(currentModel([ended, active].concat(preview)).currentPools(fixedNow).clockMayBeEarly, false);
+const twoPublished = preview.map((p, i) => Object.assign({}, p, { up4: i < 2 ? [7] : [null] }));
+assert.equal(currentModel([ended, active].concat(twoPublished)).currentPools(fixedNow).clockMayBeEarly, true);
+const fiveFuture = preview.concat([datedPool(9, 31, 31, [null], 2)]);
+assert.equal(currentModel([ended, active].concat(fiveFuture)).currentPools(fixedNow).clockMayBeEarly, true);
+assert.equal(currentModel([ended]).currentPools(fixedNow).clockMayBeEarly, false);
+// A stopped scan must never inspect an older pool's publication fields.
+// Build indexes before adding the getter, since index construction legitimately visits every row.
+const stopRow = datedPool(6, 1, 2, [7]);
+const stopModel = currentModel([stopRow, ended, active, announced]);
+Object.defineProperty(stopRow, "up4", { get() { throw new Error("scan passed first ended pool"); } });
+assert.equal(stopModel.currentPools(fixedNow).pools.length, 1);
 
 function panel(number, platform) {
     const file = path.join(shared, `pages/hub/section${number}Page.html`);
@@ -81,10 +111,42 @@ function setRadio(root, name, value) {
     assert(input, name + ":" + value);
     input.fire("change");
 }
+const previewPool = { up5: [21], up4: [0], weapon: [0], major: 7, minor: 0, half: 20, sy: 0, sm: 0, sd: 0, ey: 0, em: 0, ed: 0 };
+const laterDated = datedPool(9, 31, 31, [7]);
+const previewModel = currentModel([active, laterDated, previewPool]);
+assert.equal(previewModel.pools("", "", false, fixedNow)[0], previewPool);
+assert.equal(previewModel.history[21][0], previewPool);
+assert.equal(previewModel.pools("", "char", false, fixedNow).indexOf(previewPool), -1);
+assert.equal(previewModel.pools("7", "mixed", false, fixedNow)[0], previewPool);
+assert.equal(Q.phase(previewPool, fixedNow), "preview");
+assert.equal(previewModel.currentPools(fixedNow).futureCount, 1);
+assert.equal(previewModel.currentPools(fixedNow).pools.indexOf(previewPool), -1);
+assert.notEqual(previewModel.rank("5", false, fixedNow).find(r => r.character.id === 21).pool, previewPool);
+const beforePreview = context.Gipool.Data.current;
+context.Gipool.Data.current = { chars: data.chars, pools: [active, previewPool], jokes: [] };
+const previewPanel = panel(1);
+assert(previewPanel.root.querySelector(".data-card").textContent.includes("期次待定"));
+assert(previewPanel.root.querySelector(".data-card").textContent.includes("起止日期待公布"));
+previewPanel.root.querySelector(".character-link").fire("click");
+assert(previewPanel.root.querySelector(".character-detail").querySelector(".data-card").textContent.includes("期次待定"));
+previewPanel.root.querySelector(".character-detail").querySelector("button").fire("click");
+context.Gipool.Data.current = beforePreview;
+const originalData = context.Gipool.Data.current;
+context.Gipool.Data.current = { chars: data.chars, pools: [ended, active].concat(twoPublished), jokes: [] };
+let warningPanel = panel(1);
+assert.equal(warningPanel.root.querySelector(".clock-warning").hidden, false);
+assert(warningPanel.root.querySelector(".clock-warning").textContent.includes("系统时间可能过早"));
+warningPanel.get("pool-live").checked = true; warningPanel.get("pool-live").fire("change");
+assert.equal(warningPanel.root.querySelectorAll(".data-card").length, 1);
+assert(warningPanel.root.querySelector(".data-card").textContent.includes("版本 7."));
+context.Gipool.Data.current = originalData;
 let p = panel(1);
+assert.equal(p.root.querySelector(".clock-warning").hidden, true);
 assert.equal(p.get("pool-version").value, "7");
 assert.deepEqual(p.get("pool-version").children.map(option => option.textContent), ["7.x", "6.x", "5.x", "4.x", "3.x", "2.x", "1.x"]);
-assert.equal(p.root.querySelectorAll(".data-card").length, Math.min(12, data.pools.filter(p => p.major === 7).length));
+assert.equal(p.root.querySelectorAll(".data-card").length, data.pools.filter(p => p.major === 7).length);
+assert.equal(p.get("pool-list").querySelector(".load-more"), null);
+assert.equal(p.root.querySelector(".query-controls").querySelector("input").id, "pool-live");
 const firstPoolCard = p.root.querySelector(".data-card");
 assert(firstPoolCard.querySelector(".up-characters-5"));
 assert(firstPoolCard.querySelector(".up-characters-4"));
@@ -92,10 +154,9 @@ assert(firstPoolCard.querySelector(".up-characters-4").textContent.includes("四
 assert(!firstPoolCard.textContent.includes("五星："));
 assert(!firstPoolCard.textContent.includes("四星："));
 firstPoolCard.querySelector(".character-link").fire("click");
-assert(p.root.querySelector(".character-detail").textContent.includes("四星角色待公布"));
+assert(p.root.querySelector(".character-detail").textContent.includes("待公布"));
 p.root.querySelector(".character-detail").querySelector("button").fire("click");
 p.get("pool-version").value = "6"; p.get("pool-version").fire("change");
-while (!p.root.querySelector(".load-more").hidden) { p.root.querySelector(".load-more").fire("click"); }
 assert.equal(p.root.querySelectorAll(".data-card").length, data.pools.filter(p => p.major === 6).length);
 assert(p.root.querySelectorAll(".data-card").every(card => card.querySelector("h3").textContent.startsWith("版本 6.")));
 assert.equal(p.get("pool-version").disabled, false);
@@ -109,6 +170,16 @@ assert.equal(p.get("pool-version").value, "7");
 assert.equal(p.document.activeElement, trigger);
 p.get("pool-version").value = "1"; setRadio(p.root, "pool-type", "mixed");
 assert(p.get("pool-list").textContent.includes("没有符合条件"));
+p.get("pool-live").checked = true; p.get("pool-live").fire("change");
+assert.equal(p.get("pool-version").value, "7");
+assert(p.root.querySelectorAll(".pool-filter").every(filter => filter.hidden));
+assert.equal(p.root.querySelectorAll("input").find(input => input.getAttribute("name") === "pool-type" && input.checked).value, "");
+assert.equal(p.root.querySelectorAll(".data-card").length, model.pools("", "", true, fixedNow).length);
+assert.equal(p.get("pool-list").querySelector(".load-more"), null);
+p.get("pool-live").checked = false; p.get("pool-live").fire("change");
+assert(p.root.querySelectorAll(".pool-filter").every(filter => !filter.hidden));
+assert.equal(p.get("pool-version").value, "7");
+assert.equal(p.root.querySelectorAll(".data-card").length, data.pools.filter(pool => pool.major === 7).length);
 p = panel(2);
 assert(p.root.querySelectorAll(".data-card").length > 0);
 assert.deepEqual(p.root.querySelectorAll(".query-radio-group")[0].querySelectorAll(".radio-option").map(label => label.textContent.trim()), ["限定五星", "四星", "常驻五星"]);
@@ -123,10 +194,11 @@ assert(!p.root.querySelector(".permanent-characters"));
 assert(p.root.querySelectorAll(".data-card").every(card => card.textContent.includes("当前为常驻五星") || card.textContent.includes("正在 UP")));
 for (const platform of ["Windows", "WindowsPhone"]) {
     p = panel(3, platform);
-    assert.equal(p.root.querySelectorAll(".data-card").length, 0);
+    assert.equal(p.root.querySelectorAll(".data-card").length, 6);
+    assert.equal(p.get("character-list").querySelector(".load-more"), null);
     assert.equal(p.get("character-element").value, "");
     assert.equal(p.get("character-element").children[0].textContent, "\u8bf7\u9009\u62e9");
-    assert(p.get("character-list").textContent.includes("\u8bf7\u9009\u62e9\u795e\u4e4b\u773c\u7c7b\u578b"));
+    assert(p.get("character-list").textContent.includes("最新的 6 位角色"));
     const filters = p.root.querySelectorAll(".character-filter");
     assert.equal(filters.length, 3);
     assert(filters.every(filter => !filter.hidden));
@@ -134,8 +206,10 @@ for (const platform of ["Windows", "WindowsPhone"]) {
     assert.equal(p.root.querySelectorAll(".data-card").length, 0);
     p.get("character-element").value = "ANEMO"; p.get("character-element").fire("change");
     assert(p.root.querySelectorAll(".data-card").length > 0);
+    assert(p.get("character-list").querySelector(".load-more"));
     p.get("character-search").value = "venti"; p.get("character-search").fire("input");
     assert.equal(p.root.querySelectorAll(".data-card").length, 1);
+    assert.equal(p.get("character-list").querySelector(".load-more"), null);
     assert(filters.every(filter => filter.hidden));
     assert.equal(p.get("character-element").value, "");
     assert.equal(p.get("character-cn-length").value, "");
@@ -144,7 +218,8 @@ for (const platform of ["Windows", "WindowsPhone"]) {
     p.get("character-search").value = "vent"; p.get("character-search").fire("input");
     assert(p.root.querySelectorAll(".data-card").length > 0);
     p.get("character-search").value = ""; p.get("character-search").fire("input");
-    assert.equal(p.root.querySelectorAll(".data-card").length, 0);
+    assert.equal(p.root.querySelectorAll(".data-card").length, 6);
+    assert.equal(p.get("character-list").querySelector(".load-more"), null);
     assert(filters.every(filter => !filter.hidden));
     assert.equal(p.get("character-element").value, "");
     assert.equal(p.get("character-cn-length").value, "");
@@ -155,7 +230,8 @@ for (const platform of ["Windows", "WindowsPhone"]) {
     assert(p.root.querySelectorAll(".data-card").length > 0);
     assert(p.root.querySelectorAll(".data-card").every(card => card.textContent.includes("火")));
     p.get("character-clear").fire("click");
-    assert.equal(p.root.querySelectorAll(".data-card").length, 0);
+    assert.equal(p.root.querySelectorAll(".data-card").length, 6);
+    assert.equal(p.get("character-list").querySelector(".load-more"), null);
     assert(filters.every(filter => !filter.hidden));
     assert.equal(p.root.querySelector("#character-id"), null);
     assert.equal(p.root.querySelector("#character-go"), null);
@@ -178,13 +254,27 @@ for (let i = 0; i < data.jokes.length; i++) {
 assert.equal(questions.size, data.jokes.length);
 const previous = p.get("joke-question").textContent;
 p.get("joke-next").fire("click"); assert.notEqual(p.get("joke-question").textContent, previous);
-assert(p.get("joke-answer").hidden);
+assert.equal(p.get("joke-answer").hidden, data.jokes.find(joke => joke.q === p.get("joke-question").textContent).a !== null);
 // Name lookup still supports character IDs that do not match array indexes.
 context.Gipool.Data.current = { chars: [{ id: 364, cn: "稀疏 ID", en: "Sparse", vision: "PYRO", attrib: 5 }], pools: [], jokes: [] };
 p = panel(3); p.get("character-search").value = "\u7a00\u758f ID"; p.get("character-search").fire("input");
 assert.equal(p.root.querySelectorAll(".data-card").length, 1);
 p.root.querySelector(".character-link").fire("click");
 assert(p.root.querySelector(".character-detail").textContent.includes("Sparse"));
+context.Gipool.Data.current = {
+    chars: Array.from({ length: 25 }, (_, i) => ({ id: 400 + i, cn: "角色" + i, en: "Test", vision: "PYRO", attrib: 5 })),
+    pools: [], jokes: []
+};
+p = panel(3);
+p.get("character-search").value = "Test"; p.get("character-search").fire("input");
+assert.equal(p.root.querySelectorAll(".data-card").length, 12);
+assert.equal(p.get("character-list").querySelector(".load-more"), null);
+p.get("character-clear").fire("click");
+p.get("character-en-length").value = "4"; p.get("character-en-length").fire("change");
+assert.equal(p.root.querySelectorAll(".data-card").length, 12);
+p.get("character-list").querySelector(".load-more").fire("click");
+assert.equal(p.root.querySelectorAll(".data-card").length, 24);
+assert(p.root.querySelector(".data-card").textContent.includes("ID 424"));
 context.Gipool.Data.current = { chars: [], pools: [], jokes: [{ q: "Single", a: null }] };
 p = panel(4); p.get("joke-reveal").fire("click");
 assert(p.get("joke-answer").textContent.includes("没有单独的答案"));

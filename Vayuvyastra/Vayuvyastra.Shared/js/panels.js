@@ -20,8 +20,8 @@
         return "";
     }
     function empty(target, message) { target.appendChild(node("p", message, "empty-state")); }
-    function dates(p) { return Q.dateText(p.sy, p.sm, p.sd) + " ～ " + Q.dateText(p.ey, p.em, p.ed); }
-    function phaseText(p) { return { future: "即将开放", live: "进行中", past: "已结束" }[Q.phase(p, Date.now())]; }
+    function dates(p) { return Q.isPreview(p) ? "起止日期待公布" : Q.dateText(p.sy, p.sm, p.sd) + " ～ " + Q.dateText(p.ey, p.em, p.ed); }
+    function phaseText(p) { return { preview: "预告 · 期次待定", future: "即将开放", live: "进行中", past: "已结束" }[Q.phase(p, Date.now())]; }
     function poolTitle(p) { return "版本 " + Q.version(p) + " · " + (p.half >= 10 ? "集录/溯光祈愿" : p.half === 1 ? "上半" : p.half === 2 ? "下半" : "加场"); }
     function begin(root) {
         var data = Gipool.Data.current;
@@ -83,10 +83,18 @@
     function pools(root) {
         var model = begin(root); if (!model) { return; }
         var version = select(root, "pool-version"), type = radioGroup(root, "pool-type"), live = select(root, "pool-live"), result = select(root, "pool-list");
+        var filters = root.querySelectorAll(".pool-filter");
+        var clockWarning = node("p", "", "clock-warning");
+        clockWarning.setAttribute("role", "status"); clockWarning.hidden = true;
+        result.parentNode.insertBefore(clockWarning, result);
         options(version, model.majorVersions.map(function (major) { return [String(major), major + ".x"]; }));
         if (model.majorVersions.length) { version.value = String(model.majorVersions[0]); }
         function render() {
-            var list = model.pools(version.value, radioValue(type), live.checked, Date.now());
+            var now = Date.now(), current = model.currentPools(now);
+            clockWarning.hidden = !current.clockMayBeEarly;
+            clockWarning.textContent = current.clockMayBeEarly
+                ? "系统时间可能过早，请检查设备日期和时间。当前数据中有 " + current.futureCount + " 期卡池尚未开始，其中 " + current.publishedFutureCount + " 期的四星信息已公布。" : "";
+            var list = live.checked ? current.pools : model.pools(version.value, radioValue(type), false, now);
             Gipool.UIWork.list(root, result, list, function (p) {
                 var card = node("article", undefined, "data-card");
                 card.appendChild(node("h3", poolTitle(p)));
@@ -101,11 +109,20 @@
                     if (count) { card.appendChild(row); }
                 });
                 return card;
-            });
+            }, null, true);
             result.insertBefore(node("p", "共 " + list.length + " 期", "result-count"), result.firstChild);
             if (!list.length) { empty(result, "没有符合条件的卡池。"); }
         }
-        version.addEventListener("change", render); type.forEach(function (radio) { radio.addEventListener("change", render); }); live.addEventListener("change", render); render();
+        function liveChanged() {
+            if (live.checked) {
+                version.value = model.majorVersions.length ? String(model.majorVersions[0]) : "";
+                type.forEach(function (radio) { radio.checked = radio.value === ""; });
+            }
+            for (var i = 0; i < filters.length; i++) { filters[i].hidden = live.checked; }
+            render();
+        }
+        version.addEventListener("change", render); type.forEach(function (radio) { radio.addEventListener("change", render); });
+        live.addEventListener("change", liveChanged); liveChanged();
     }
     function rank(root) {
         var model = begin(root); if (!model) { return; }
@@ -138,13 +155,18 @@
         });
         function render() {
             var list = model.findCharacters(search.value, element.value, cn.value, en.value);
-            Gipool.UIWork.list(root, result, list, function (c) {
+            var paged = !!(element.value || en.value);
+            var shown = paged ? list : list.slice(0, 12);
+            Gipool.UIWork.list(root, result, shown, function (c) {
                 var card = node("article", undefined, "data-card"); card.appendChild(characterButton(root, model, c.id));
                 card.appendChild(node("p", c.en));
                 card.appendChild(node("p", "ID " + c.id + " · " + Q.elements[c.vision] + " · " + Q.role(c), "panel-note"));
                 return card;
-            });
-            result.insertBefore(node("p", "共 " + list.length + " 位角色", "result-count"), result.firstChild);
+            }, null, !paged);
+            var summary = "共 " + list.length + " 位角色";
+            if (!search.value.trim() && !element.value && !cn.value && !en.value) { summary = "最新的 " + list.length + " 位角色（按 ID 倒序）"; }
+            else if (!paged && list.length > shown.length) { summary += "，仅显示前 " + shown.length + " 位；请输入更完整的角色名以缩小范围；也可清空名称，改用神之眼类型或英文名长度筛选。"; }
+            result.insertBefore(node("p", summary, "result-count"), result.firstChild);
             if (!list.length) {
                 empty(result, model.canFindCharacters(search.value, element.value, en.value)
                     ? "没有符合条件的角色。"

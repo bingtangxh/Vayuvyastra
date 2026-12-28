@@ -13,14 +13,15 @@
     }
     // A timer between batches gives the browser a chance to paint and handle input.
     function later(callback) { return setTimeout(callback, 16); }
-    function list(root, target, items, build, complete) {
+    function list(root, target, items, build, complete, allItems) {
         var old = target._gipoolList;
         if (old) { old.dispose(); }
         var index = 0, limit = 0, timer = null, finish = null, disposed = false;
         var rows = document.createElement("div"), more = document.createElement("button");
         rows.className = "list-rows"; more.className = "load-more"; more.type = "button"; more.hidden = true;
         while (target.firstChild) { target.removeChild(target.firstChild); }
-        target.appendChild(rows); target.appendChild(more);
+        target.appendChild(rows);
+        if (!allItems) { target.appendChild(more); }
         function stopBusy() { if (finish) { finish(); finish = null; } target.setAttribute("aria-busy", "false"); }
         function updateMore() {
             more.hidden = index >= items.length;
@@ -61,7 +62,7 @@
         };
         target._gipoolList = state;
         (root._gipoolJobs || (root._gipoolJobs = [])).push(state);
-        function next() { more.hidden = true; limit = Math.min(items.length, index + 12); resume(); }
+        function next() { more.hidden = true; limit = allItems ? items.length : Math.min(items.length, index + 12); resume(); }
         more.addEventListener("click", next);
         if (items.length) { next(); }
         else { updateMore(); if (complete) { complete(rows); } }

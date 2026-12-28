@@ -10,8 +10,10 @@
 }
 .gipool-panel .panel-description { margin: 0 0 20px; line-height: 1.6; }
 .gipool-panel .query-controls { margin-bottom: 20px; }
+.gipool-panel .clock-warning { color: yellow; line-height: 1.6; margin: 0 0 16px; }
 .gipool-panel .query-controls label { display: block; margin-bottom: 12px; }
 .gipool-panel .query-controls label.character-filter[hidden] { display: none; }
+.gipool-panel .query-controls .pool-filter[hidden] { display: none; }
 .gipool-panel .query-radio-group { border: 0; margin: 0 0 12px; padding: 0; }
 .gipool-panel .query-radio-group legend { margin-bottom: 6px; }
 .gipool-panel .query-radio-group .radio-option { display: inline-block; margin: 0 16px 6px 0; }
