@@ -11,6 +11,7 @@
     <Content Include="$(MSBuildThisFileDirectory)js\default.js" />
     <Content Include="$(MSBuildThisFileDirectory)js\cDataParser.js" />
     <Content Include="$(MSBuildThisFileDirectory)js\dataStore.js" />
+    <Content Include="$(MSBuildThisFileDirectory)js\dataUpdater.js" />
     <Content Include="$(MSBuildThisFileDirectory)js\queries.js" />
     <Content Include="$(MSBuildThisFileDirectory)js\panels.js" />
     <Content Include="$(MSBuildThisFileDirectory)js\uiWork.js" />

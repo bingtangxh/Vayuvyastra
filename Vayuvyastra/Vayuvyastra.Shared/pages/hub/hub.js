@@ -32,16 +32,43 @@
             var status = document.createElement("span");
             status.className = "data-status";
             status.setAttribute("role", "status");
-            status.textContent = "正在读取预置数据…";
+            status.textContent = "正在读取本地数据…";
             // Desktop's single-line ellipsis heading clips a second text line.
             var statusHost = WinJS.Utilities.isPhone
                 ? element.querySelector(".titlearea") : element.querySelector("header");
             statusHost.appendChild(status);
-            Gipool.Data.loadPackaged().then(function (data) {
-                status.textContent = "预置数据：" + data.chars.length + " 个角色条目 · " + data.pools.length + " 期卡池 · " + data.jokes.length + " 条冷笑话";
-            }, function () { status.textContent = "预置数据读取失败，请重新启动应用重试"; });
+            function updateStatus() {
+                var data = Gipool.Data.current;
+                var state = Gipool.Data.updateState;
+                var suffix = { checking: "正在检查更新…", updated: "更新成功", unchanged: "已是最新" }[state] || "";
+                if (state === "failed") {
+                    var error = Gipool.Data.updateError;
+                    suffix = error ? (error.message || String(error)) : "无法获取更新原因";
+                }
+                var latestCharacter = null, latestPool = null;
+                if (data) {
+                    data.chars.forEach(function (c) {
+                        if (c.attrib !== 256 && (!latestCharacter || c.id > latestCharacter.id)) { latestCharacter = c; }
+                    });
+                    data.pools.forEach(function (p) {
+                        if (!latestPool || Gipool.Queries.start(p) > Gipool.Queries.start(latestPool) ||
+                            (Gipool.Queries.start(p) === Gipool.Queries.start(latestPool) &&
+                            (p.major > latestPool.major || (p.major === latestPool.major &&
+                            (p.minor > latestPool.minor || (p.minor === latestPool.minor && p.half > latestPool.half)))))) { latestPool = p; }
+                    });
+                }
+                status.textContent = data
+                    ? "更新至：" + (latestCharacter ? latestCharacter.cn : "暂无角色") + " · " +
+                        (latestPool ? latestPool.major + "." + latestPool.minor + "." + latestPool.half : "暂无卡池") + (suffix ? " · " + suffix : "")
+                    : (suffix || (Gipool.Data.error ? (Gipool.Data.error.message || String(Gipool.Data.error)) : "正在读取本地数据…"));
+            }
+            if (Gipool.Data.onChanged) { this._dataChanged = Gipool.Data.onChanged(updateStatus); }
+            if (Gipool.Data.onUpdateState) { this._updateChanged = Gipool.Data.onUpdateState(updateStatus); }
+            Gipool.Data.loadPackaged().then(updateStatus, updateStatus);
         },
         unload: function () {
+            if (this._dataChanged) { this._dataChanged(); }
+            if (this._updateChanged) { this._updateChanged(); }
             if (this._hardwareButtons) {
                 this._hardwareButtons.removeEventListener("backpressed", this._backPressed);
             }

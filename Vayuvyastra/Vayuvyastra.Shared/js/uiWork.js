@@ -76,6 +76,7 @@
         (root._gipoolJobs || []).slice().forEach(function (job) { if (value) { job.resume(); } else { job.pause(); } });
     }
     function dispose(root) {
+        if (root._gipoolUnsubscribe) { root._gipoolUnsubscribe(); root._gipoolUnsubscribe = null; }
         root._gipoolDisposed = true; root._gipoolInitialize = null;
         root._gipoolCloseDetail = null;
         (root._gipoolJobs || []).slice().forEach(function (job) { job.dispose(); });

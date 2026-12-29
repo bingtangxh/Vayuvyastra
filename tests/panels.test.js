@@ -369,10 +369,69 @@ async function lifecycle() {
     let resolve;
     context.Gipool.Data.loadPackaged = () => new Promise(done => { resolve = done; });
     const disposed = dom.document.createElement("div");
+    disposed.appendChild(dom.root.querySelector(".gipool-panel").cloneNode(true));
     context.Gipool.Panels.mount(disposed, () => { throw new Error("must not initialize unloaded page"); });
     context.Gipool.UIWork.dispose(disposed); resolve(data); await Promise.resolve();
     console.log("PASS: query filters, rank dates and order, future UP exclusion, sparse IDs and phase boundaries");
     console.log("PASS: paged panel renders/events, detail return, both character fragments, ID lookup, jokes and missing-data states (DOM substitute)");
     console.log("PASS: lazy Phone initialization, retained page on return and no initialization after unload");
 }
-lifecycle().then(hardwareBack).catch(error => { console.error(error); process.exitCode = 1; });
+async function refreshData() {
+    context.WinJS.Utilities = { isPhone: false };
+    const callbacks = new Set();
+    context.Gipool.Data = {
+        current: data,
+        loadPackaged: () => Promise.resolve(context.Gipool.Data.current),
+        onChanged(callback) { callbacks.add(callback); return () => callbacks.delete(callback); }
+    };
+    const dom = documentFor(fs.readFileSync(path.join(shared, "pages/hub/section3Page.html"), "utf8"));
+    context.document = dom.document; dom.document.flush = flush;
+    context.Gipool.Panels.mount(dom.root, context.Gipool.Panels.characters);
+    await Promise.resolve(); flush();
+    assert.equal(callbacks.size, 1);
+    const search = dom.root.querySelector("#character-search"); search.value = "Venti"; search.fire("input");
+    dom.root.querySelector(".character-link").fire("click");
+    const next = JSON.parse(JSON.stringify(data)); next.chars.find(c => c.id === 21).cn = "Updated Venti";
+    context.Gipool.Data.current = next;
+    callbacks.forEach(callback => callback()); flush();
+    assert(dom.root.querySelector(".character-detail").textContent.includes("Updated Venti"));
+    dom.root.querySelector(".character-detail").querySelector("button").fire("click");
+    dom.root.querySelector("#character-search").value = "Updated Venti";
+    dom.root.querySelector("#character-search").fire("input");
+    assert.equal(dom.root.querySelectorAll(".data-card").length, 1);
+    context.Gipool.UIWork.active(dom.root, false);
+    context.Gipool.Data.current = data; callbacks.forEach(callback => callback()); flush();
+    assert.equal(dom.root.querySelectorAll(".data-card").length, 0);
+    context.Gipool.UIWork.active(dom.root, true); flush();
+    assert.equal(dom.root.querySelector("#character-search").value, "Updated Venti");
+    assert.equal(dom.root.querySelectorAll(".data-card").length, 0);
+    dom.root.querySelector("#character-clear").fire("click");
+    assert.equal(dom.root.querySelectorAll(".data-card").length, 6);
+    context.Gipool.UIWork.dispose(dom.root); assert.equal(callbacks.size, 0);
+    console.log("PASS: committed-data refresh, retained character detail ID, clean event rebinding, inactive-page lazy refresh and unsubscribe");
+}
+async function compactStatus() {
+    context.WinJS.Utilities = { isPhone: false };
+    let refresh;
+    context.Gipool.Data = {
+        current: data, updateState: "idle", error: null,
+        loadPackaged: () => Promise.resolve(context.Gipool.Data.current),
+        onUpdateState(callback) { refresh = callback; return () => {}; }
+    };
+    const dom = documentFor(fs.readFileSync(path.join(shared, "../Vayuvyastra.Windows/pages/hub/hub.html"), "utf8"));
+    context.document = dom.document;
+    const page = Object.create(pages["/pages/hub/hub.html"]); page.ready(dom.root); await Promise.resolve();
+    const status = dom.root.querySelector(".data-status");
+    assert.equal(status.textContent, "更新至：青枰·7.3.2");
+    context.Gipool.Data.updateState = "updated"; refresh();
+    assert.equal(status.textContent, "更新至：青枰·7.3.2 · 更新成功");
+    context.Gipool.Data.updateState = "failed"; context.Gipool.Data.updateError = new Error("下载超时"); refresh();
+    assert.equal(status.textContent, "更新至：青枰·7.3.2 · 下载超时");
+    const next = JSON.parse(JSON.stringify(data));
+    next.pools.unshift(Object.assign({}, next.pools[0], { major: 7, minor: 4, half: 20, sy: 0, sm: 0, sd: 0, ey: 0, em: 0, ed: 0 }));
+    context.Gipool.Data.current = next; context.Gipool.Data.updateState = "unchanged"; refresh();
+    assert.equal(status.textContent, "更新至：青枰·7.4.20 · 已是最新");
+    page.unload();
+    console.log("PASS: compact data version, excluded sentinel IDs, update result/direct failure reason and preview version");
+}
+lifecycle().then(hardwareBack).then(refreshData).then(compactStatus).catch(error => { console.error(error); process.exitCode = 1; });

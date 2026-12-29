@@ -1,6 +1,6 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Package xmlns="http://schemas.microsoft.com/appx/2010/manifest" xmlns:m2="http://schemas.microsoft.com/appx/2013/manifest">
-  <Identity Name="BingtangXH.Vayuvyastra.Windows" Version="0.7.0.10" Publisher="CN=ninei" />
+  <Identity Name="BingtangXH.Vayuvyastra.Windows" Version="0.10.0.15" Publisher="CN=ninei" />
   <Properties>
     <DisplayName>Vayuvyastra</DisplayName>
     <PublisherDisplayName>BingtangXH</PublisherDisplayName>

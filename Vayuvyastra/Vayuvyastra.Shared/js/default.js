@@ -32,6 +32,7 @@
                 return sched.requestDrain(sched.Priority.aboveNormal + 1);
             }).then(function () {
                 ui.enableAnimations();
+                Gipool.Updater.start();
             });
 
             args.setPromise(p);

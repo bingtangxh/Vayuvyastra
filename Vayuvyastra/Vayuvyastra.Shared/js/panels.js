@@ -19,6 +19,27 @@
         for (var i = 0; i < group.length; i++) { if (group[i].checked) { return group[i].value; } }
         return "";
     }
+    function controlKey(control) { return control.id || (control.getAttribute("name") || "") + ":" + control.value; }
+    function rememberControls(root) {
+        var state = {};
+        var controls = root.querySelectorAll("input, select");
+        for (var i = 0; i < controls.length; i++) {
+            state[controlKey(controls[i])] = { value: controls[i].value, checked: controls[i].checked };
+        }
+        return state;
+    }
+    function restoreControls(root) {
+        var state = root._gipoolRestore;
+        if (!state) { return; }
+        var controls = root.querySelectorAll("input, select");
+        for (var i = 0; i < controls.length; i++) {
+            var control = controls[i], value = state[controlKey(control)];
+            if (!value) { continue; }
+            control.value = value.value; control.checked = value.checked;
+            if (control.tagName.toLowerCase() === "select" && control.selectedIndex === -1 && control.options.length) { control.selectedIndex = 0; }
+        }
+        root._gipoolRestore = null;
+    }
     function empty(target, message) { target.appendChild(node("p", message, "empty-state")); }
     function dates(p) { return Q.isPreview(p) ? "起止日期待公布" : Q.dateText(p.sy, p.sm, p.sd) + " ～ " + Q.dateText(p.ey, p.em, p.ed); }
     function phaseText(p) { return { preview: "预告 · 期次待定", future: "即将开放", live: "进行中", past: "已结束" }[Q.phase(p, Date.now())]; }
@@ -71,6 +92,7 @@
             return true;
         }
         root._gipoolCloseDetail = returnToList;
+        root._gipoolDetailId = id;
         close.addEventListener("click", returnToList);
         if (result._gipoolList) { result._gipoolList.pause(); }
     }
@@ -122,7 +144,7 @@
             render();
         }
         version.addEventListener("change", render); type.forEach(function (radio) { radio.addEventListener("change", render); });
-        live.addEventListener("change", liveChanged); liveChanged();
+        live.addEventListener("change", liveChanged); restoreControls(root); liveChanged();
     }
     function rank(root) {
         var model = begin(root); if (!model) { return; }
@@ -139,7 +161,7 @@
         }
         star.forEach(function (radio) { radio.addEventListener("change", render); });
         sort.forEach(function (radio) { radio.addEventListener("change", render); });
-        render();
+        restoreControls(root); render();
     }
     function characters(root) {
         var model = begin(root); if (!model) { return; }
@@ -195,6 +217,8 @@
             for (var i = 0; i < filterLabels.length; i++) { filterLabels[i].hidden = false; }
             render();
         });
+        restoreControls(root);
+        for (var i = 0; i < filterLabels.length; i++) { filterLabels[i].hidden = search.value.length > 0; }
         render();
     }
     function jokes(root) {
@@ -222,6 +246,28 @@
     }
     function mount(root, initialize) {
         if (WinJS.Utilities.isPhone) { root._gipoolActive = false; }
+        var template = root.querySelector(".gipool-panel").cloneNode(true);
+        function refresh() {
+            if (root._gipoolDisposed) { return; }
+            var old = root.querySelector(".gipool-panel"), detailId = root._gipoolCloseDetail ? root._gipoolDetailId : null;
+            root._gipoolRestore = root._gipoolRestore || rememberControls(root);
+            (root._gipoolJobs || []).slice().forEach(function (job) { job.dispose(); });
+            root._gipoolJobs = []; root._gipoolCloseDetail = null;
+            old.parentNode.replaceChild(template.cloneNode(true), old);
+            root._gipoolInitialize = function () {
+                initialize(root);
+                if (detailId !== null) {
+                    var model = begin(root);
+                    if (model && model.byId[detailId]) { detail(root, model, detailId, null); }
+                }
+            };
+            if (root._gipoolActive !== false) {
+                Gipool.UIWork.later(function () {
+                    if (!root._gipoolDisposed && root._gipoolActive !== false) { Gipool.UIWork.active(root, true); }
+                });
+            }
+        }
+        if (Gipool.Data.onChanged) { root._gipoolUnsubscribe = Gipool.Data.onChanged(refresh); }
         var endBusy = Gipool.UIWork.busy();
         Gipool.Data.loadPackaged().then(function () {
             endBusy();

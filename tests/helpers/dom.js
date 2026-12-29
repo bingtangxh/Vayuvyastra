@@ -31,6 +31,14 @@ class Element {
         this.children.splice(index, 0, child); child.parentNode = this; return child;
     }
     removeChild(child) { this.children.splice(this.children.indexOf(child), 1); child.parentNode = null; return child; }
+    replaceChild(child, old) { const index = this.children.indexOf(old); this.children[index] = child; child.parentNode = this; old.parentNode = null; return old; }
+    cloneNode(deep) {
+        const clone = new Element(this.tagName, this.document);
+        for (const key of ["className", "id", "_text", "_value", "hidden", "disabled", "checked", "type"]) { clone[key] = this[key]; }
+        clone.attributes = Object.assign({}, this.attributes);
+        if (deep) { this.children.forEach(child => clone.appendChild(child.cloneNode(true))); }
+        return clone;
+    }
     setAttribute(key, value) { this.attributes[key] = String(value); if (key === "id" || key === "class") { this[key === "class" ? "className" : key] = value; } }
     getAttribute(key) { return this.attributes[key]; }
     addEventListener(type, handler) { (this.listeners[type] || (this.listeners[type] = [])).push(handler); }

@@ -2,7 +2,7 @@
 
 `gipldata.c` 是随 Windows 8.1 / Windows Phone 8.1 应用分发的 UTF-8 文本资源，不参与 C 编译。更新预置内容时替换此文件即可。
 
-两端入口依次加载 `js/cDataParser.js`、`js/dataStore.js`，启动时调用 `Gipool.Data.loadPackaged()`。成功后完整数据位于 `Gipool.Data.current`，读取或解析错误位于 `Gipool.Data.error`；失败后可再次调用加载方法重试。
+两端入口加载 `js/cDataParser.js`、`js/dataStore.js` 和 `js/dataUpdater.js`。`Gipool.Data.loadPackaged()` 为兼容现有调用保留名称，实际优先加载并解析 `localFolder/gipldata-cache.c`，缓存不存在或无效时读取包内数据。成功后完整数据位于 `Gipool.Data.current`，来源位于 `source`（`packaged`、`cache` 或 `online`）；本地加载错误位于 `error`，失败后可重试。
 
 应用先显示导航框架，再由栏目异步请求预置数据。支持 Web Worker 时，`dataStore.js` 使用包内 `dataWorker.js` 在后台线程解析 C 文本；Worker 会在成功、失败或超时后终止。Worker 不可用的环境使用同步解析作为兼容路径。Worker 创建或执行失败会报告加载错误，不静默在 UI 线程重跑。
 
@@ -19,7 +19,11 @@ Gipool.Data.loadPackaged().then(function (data) {
 
 解析器根据 `Label WISHPOOL_START/END`、`CHARMAP_START/END`、`JOKEMAP_START/END` 定位数据。支持当前表中的初始化列表、`CNJK`、`MAKE_ROLE_META_P`、`UINT_MAX`、`ROLE_TYPE_EXCLUDED`、注释及 C 字符串转义；不执行源文件，不实现通用 C 预处理或任意表达式。带前导零的日期按十进制读取。武器映射表暂不导出，但保留卡池中的 `weapon` 列表。
 
-未来下载 `.c` 文本后可调用 `Gipool.CDataParser.parse(text)`，返回相同结构；该函数不修改当前数据，也不执行网络或磁盘操作。当前尚未实现在线更新或 JSON 缓存。
+应用框架启动后调用一次 `Gipool.Updater.start()`，从 `https://raw.githubusercontent.com/bingtangxh/gipool/main/gipldata.c` 异步下载（20 秒超时、最多 2Mi 个文本字符）。下载后通过相同 Worker 解析，成功后先写 `localFolder/gipldata-cache.tmp`，完整写入后重命名替换 `gipldata-cache.c`，最后整体提交内存数据并通知页面。缓存采用原始 UTF-8 C 文本，下次启动重新解析校验，不额外持久化 JSON。下载、解析、写入或重命名失败均保留旧缓存与当前数据；缓存无效则回退包内资源。
+
+`Gipool.Updater.check()` 可再次检查；同时请求会合并，失败会返回 `{updated: false, error}` 并更新状态，不产生未处理的 Promise 拒绝。`Gipool.Data.updateState` 为 `idle/checking/updated/unchanged/failed`，具体在线更新错误位于 `updateError`。`onChanged(callback)` 和 `onUpdateState(callback)` 返回取消订阅函数。数据内容相同则保存缓存但不重新渲染。首页显示来源及更新状态，下载与渲染共用顶部进度动画。
+
+提交新快照后，各栏目取消旧渲染并重新绑定，新数据替换旧数据；保留可用的筛选值，正在查看的角色详情按角色 ID 重开。隐藏栏目延迟至重新选中才渲染；页面卸载取消订阅。加载更多数量和原滚动位置不跨在线刷新保留。此机制不依赖导航到另一个页面或重新加载脚本。
 
 `js/queries.js` 为显示层建立角色 ID 索引与 UP 历史，提供卡池筛选、角色筛选及复刻排行；`js/panels.js` 在四个栏目的 `ready` 阶段读取当前数据，生成列表并绑定交互。使用 DOM 节点和 `textContent` 显示数据，不拼接动态 HTML。角色详情在当前栏目内展开，返回时保留筛选和滚动位置。
 
@@ -44,3 +48,5 @@ Phone 首页通过 `Windows.Phone.UI.Input.HardwareButtons.backpressed` 处理�
 执行 `node tests/panels.test.js` 可验证筛选与排行查询，以及使用轻量 DOM 替身的四栏目渲染、详情返回、角色 ID 查询和冷笑话交互。该检查不验证 WinJS 控件布局、触摸行为或目标设备渲染效果。
 
 执行 `node tests/uiWork.test.js` 检查分批、分页、暂停恢复、旧任务取消及进度条计数；执行 `node tests/worker.test.js` 使用 Node 后台线程运行真实解析脚本，验证 Worker 消息、错误、重试和终止。目标平台的浏览器 Worker API 和原生动画仍需真机验证。
+
+执行 `node tests/update.test.js` 检查缓存优先、坏缓存回退、更新合并、保存和通知、内容相同不刷新，以及网络、HTTP、超时、解析、写入和重命名失败时保留旧数据；这些测试使用 Storage 与 XHR 替身。旧设备的 GitHub HTTPS/TLS、联网权限及 Storage 重命名仍需目标系统实测。
